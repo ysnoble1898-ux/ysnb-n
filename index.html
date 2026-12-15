@@ -1880,7 +1880,7 @@ function renderRefGrid() {
 }
 
 // ── 수정 모드: 환자 인적사항 잠금 (최고관리자 제외) ──
-const IDENTITY_FIELDS = ['patient','birth','address','guardian'];
+const IDENTITY_FIELDS = ['patient','birth','address','guardian','visitDate'];
 function applyIdentityLock(locked) {
   IDENTITY_FIELDS.forEach(k=>{
     const el=document.getElementById('f-'+k); if(!el) return;
@@ -1888,7 +1888,9 @@ function applyIdentityLock(locked) {
     el.style.background = locked ? '#f1f5f9' : '';
     el.style.color = locked ? '#64748b' : '';
     el.style.cursor = locked ? 'not-allowed' : '';
-    el.title = locked ? '환자 인적사항은 수정할 수 없습니다. 변경이 필요하면 병원 원무과에 문의해 주세요.' : '';
+    el.style.pointerEvents = locked ? 'none' : '';
+    el.tabIndex = locked ? -1 : 0;
+    el.title = locked ? '이 항목은 수정할 수 없습니다. 변경이 필요하면 병원 원무과에 문의해 주세요.' : '';
   });
   let notice=document.getElementById('identityLockNotice');
   if (locked) {
@@ -1896,7 +1898,7 @@ function applyIdentityLock(locked) {
       notice=document.createElement('div');
       notice.id='identityLockNotice';
       notice.style.cssText='background:#fff8e1;border:1px solid #f0c040;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#7a5b00;line-height:1.6';
-      notice.innerHTML='🔒 <strong>환자 인적사항(이름·생년월일·주소·보호자 연락처)은 수정할 수 없습니다.</strong><br>의뢰 내용(방문일·증상·활력징후·진단·의뢰항목·첨부 등)만 수정 가능합니다. 환자 정보가 잘못 입력된 경우 <strong>병원 원무과</strong>로 연락해 주세요.';
+      notice.innerHTML='🔒 <strong>환자 인적사항(이름·생년월일·주소·보호자 연락처)과 방문 요청일은 수정할 수 없습니다.</strong><br>의뢰 내용(증상·활력징후·진단·의뢰항목·첨부 등)만 수정 가능합니다. 환자 정보나 방문일 변경이 필요한 경우 <strong>병원 원무과</strong>로 연락해 주세요.';
       const first=document.getElementById('f-patient');
       const grid=first?.closest('.form-grid')||first?.parentElement;
       grid?.parentElement?.insertBefore(notice, grid);
@@ -2013,6 +2015,7 @@ async function saveReferral() {
         data.birth    = existing.birth;
         data.address  = existing.address || '';
         data.guardian = existing.guardian || '';
+        data.visitDate = existing.visitDate;
       }
       data.attachments = [...(existing?.attachments||[]), ...formAttachments];
       data.resultImages = existing?.resultImages || [];
