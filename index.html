@@ -485,13 +485,13 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
     <!-- ── FORM TAB ── -->
     <div id="tabForm" style="display:none">
       <div class="page-header">
-        <div class="page-title">가정간호 의뢰지 작성<small>새 의뢰서를 작성합니다</small></div>
+        <div class="page-title"><span id="formTitle">가정간호 의뢰지 작성</span><small id="formSubtitle">새 의뢰서를 작성합니다</small></div>
       </div>
       <div class="form-container">
         <div class="form-section">
           <div class="form-section-header">🏠 기본 정보</div>
           <div class="form-grid">
-            <div class="form-group"><label>작성 요양원 <span class="required">*</span></label><input type="text" id="f-facility" readonly></div>
+            <div class="form-group"><label>작성 요양원 <span class="required">*</span></label><input type="text" id="f-facility" readonly list="facilityOptions"><datalist id="facilityOptions"></datalist></div>
             <div class="form-group"><label>방문 요청일 <span class="required">*</span></label><input type="date" id="f-visitDate"></div>
             <div class="form-group"><label>환자명 <span class="required">*</span></label><input type="text" id="f-patient" placeholder="환자 이름"></div>
             <div class="form-group"><label>생년월일 <span class="required">*</span></label><input type="text" id="f-birth" placeholder="6자리: 601231 / 8자리: 19601231 / 주민번호 13자리" maxlength="14" oninput="this.value=this.value.replace(/[^0-9\-]/g,'')"><span class="form-hint">6자리(YYMMDD) · 8자리(YYYYMMDD) · 주민번호 13자리 — 필수</span></div>
@@ -550,7 +550,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 
         <div class="form-actions">
           <button class="btn-secondary" onclick="resetForm()">🗑 초기화</button>
-          <button class="btn-primary" onclick="saveReferral()">💾 의뢰 저장</button>
+          <button class="btn-primary" id="saveReferralBtn" onclick="saveReferral()">💾 의뢰 저장</button>
         </div>
       </div>
     </div>
@@ -1181,8 +1181,8 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <div class="page-title">요양원 계정 관리<small>요양원 아이디 생성 · 수정 · 삭제</small></div>
       </div>
 
-      <!-- 관리자 비밀번호 변경 -->
-      <div style="background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);margin-bottom:20px;overflow:hidden">
+      <!-- 관리자 비밀번호 변경 (superadmin 전용) -->
+      <div id="adminPwSection" style="display:none;background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);margin-bottom:20px;overflow:hidden">
         <div style="background:linear-gradient(135deg,#1e3a5f,#374151);color:#fff;padding:13px 20px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px">🔐 관리자 비밀번호 변경</div>
         <div style="padding:18px 20px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
           <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px">
@@ -1440,6 +1440,8 @@ let editingId     = null;
 let editingNoticeId = null;
 let noticeAttachments = [];
 let formAttachments = [];
+let editExtraRefs = [];   // 수정 중인 의뢰의 항목 중 현재 목록에 없는 것
+let _savingReferral = false; // 저장 버튼 연타로 인한 중복 등록 방지
 let unsubRefs     = null;
 let unsubAccts    = null;
 let unsubRefList  = null;
@@ -1454,6 +1456,23 @@ let lightboxCurIdx = 0;
 // ═══════════════════════════════════════════════
 //  FIREBASE HELPERS
 // ═══════════════════════════════════════════════
+// 화면 출력용 이스케이프 — 입력값의 <, ", ' 등이 화면을 깨뜨리거나 코드로 실행되는 것을 방지
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escJs(v) { return esc(String(v ?? '').replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
+// 로컬(한국) 날짜 YYYY-MM-DD — toISOString은 UTC라 오전 9시 전에는 전날로 나옴
+function localDateStr(d) {
+  d = d || new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+// Firestore 문서 → 의뢰 객체 (누락 필드 기본값 보정)
+function toReferral(d) {
+  const x = d.data();
+  return { ...x, id:d.id, facility:x.facility||'', patient:x.patient||'', room:x.room||'', visitDate:x.visitDate||'',
+    diagnoses:x.diagnoses||[], referrals:x.referrals||[] };
+}
+
 async function seedDefaultAccounts() {
   const snap = await db.collection(ACCTS_COL).limit(1).get();
   if (snap.empty) {
@@ -1467,23 +1486,31 @@ async function seedDefaultAccounts() {
 }
 
 async function getAdminPw() {
-  try {
-    const doc = await db.collection(CFG_COL).doc(ADMIN_DOC).get();
-    return (doc.exists && doc.data().pw) ? doc.data().pw : ADMIN_DEFAULT_PW;
-  } catch(e) { return ADMIN_DEFAULT_PW; }
+  // 조회 실패 시 예외를 그대로 올림 — 초기 비밀번호로 로그인되는 것을 방지
+  const doc = await db.collection(CFG_COL).doc(ADMIN_DOC).get();
+  return (doc.exists && doc.data().pw) ? doc.data().pw : ADMIN_DEFAULT_PW;
 }
 async function setAdminPw(pw) {
   await db.collection(CFG_COL).doc(ADMIN_DOC).set({ pw });
 }
 async function getSuperAdminPw() {
-  try {
-    const doc = await db.collection(CFG_COL).doc(SUPER_ADMIN_DOC).get();
-    return (doc.exists && doc.data().pw) ? doc.data().pw : SUPER_ADMIN_DEFAULT_PW;
-  } catch(e) { return SUPER_ADMIN_DEFAULT_PW; }
+  // 조회 실패 시 예외를 그대로 올림 — 초기 비밀번호로 로그인되는 것을 방지
+  const doc = await db.collection(CFG_COL).doc(SUPER_ADMIN_DOC).get();
+  return (doc.exists && doc.data().pw) ? doc.data().pw : SUPER_ADMIN_DEFAULT_PW;
 }
 async function setSuperAdminPw(pw) {
   await db.collection(CFG_COL).doc(SUPER_ADMIN_DOC).set({ pw });
 }
+
+// 요양원 계정은 자기 요양원 문서만 조회 (개인정보 보호 + 읽기 사용량 절감), 관리자는 전체
+function scoped(colName) {
+  const c = db.collection(colName);
+  return currentUser.isAdmin ? c : c.where('facility','==',currentUser.facility);
+}
+// facility+visitDate 복합 색인이 아직 없으면 Firestore가 failed-precondition 오류를 냄
+let _noFacilityIndex = false;
+function isMissingIndex(e) { return !currentUser?.isAdmin && !_noFacilityIndex && e?.code==='failed-precondition'; }
+function refsByDate() { return _noFacilityIndex ? db.collection(REFS_COL) : scoped(REFS_COL); }
 
 function setupListeners() {
   _noticesReadyForPopup = false;
@@ -1494,23 +1521,36 @@ function setupListeners() {
   const today = new Date();
   const weekAgo = new Date(today);
   weekAgo.setDate(today.getDate() - 7);
-  const weekAgoStr = weekAgo.toISOString().split('T')[0];
+  const weekAgoStr = localDateStr(weekAgo);
 
-  unsubRefs = db.collection(REFS_COL)
+  const listenRefs = () => { unsubRefs = refsByDate()
     .where('visitDate', '>=', weekAgoStr)
     .orderBy('visitDate','desc')
     .onSnapshot(snap => {
-      referrals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      referrals = snap.docs.map(toReferral);
+      // 다른 PC에서 삭제된 의뢰가 추가 로드본에 남아 있지 않도록 제거
+      const removed = new Set(snap.docChanges().filter(c=>c.type==='removed').map(c=>c.doc.id));
+      if (removed.size) extReferrals = extReferrals.filter(r=>!removed.has(r.id));
       renderList();
       if (currentUser?.isAdmin) {
         renderAdminStats(); // 현황판 항상 갱신
         if (adminSearched) renderAdmin(); // 테이블은 조회 상태일 때만
       }
       updateCounts();
-    }, err => { console.error('Refs listener error:', err); });
+    }, err => {
+      if (isMissingIndex(err)) {
+        // 색인 생성 전에는 기존 방식(전체 조회 후 화면에서 거름)으로 계속 동작
+        console.warn('요양원별 색인 없음 — 기존 방식으로 조회합니다:', err.message);
+        _noFacilityIndex = true; listenRefs(); return;
+      }
+      console.error('Refs listener error:', err);
+      showToast('⚠️ 의뢰 목록을 불러오지 못했습니다. 새로고침해 주세요.');
+    }); };
+  listenRefs();
 
   // Real-time accounts sync
-  unsubAccts = db.collection(ACCTS_COL)
+  // 요양원은 자기 계정만 (다른 요양원 비밀번호가 내려가지 않도록)
+  unsubAccts = (currentUser.isAdmin ? db.collection(ACCTS_COL) : db.collection(ACCTS_COL).where('id','==',currentUser.id))
     .onSnapshot(snap => {
       accounts = snap.docs.map(d => d.data());
       populateFacilitySelects();
@@ -1551,7 +1591,7 @@ function setupListeners() {
 
   // Real-time 가정간호 중단 목록 sync
   let suspFirstLoad = true;
-  unsubSuspended = db.collection(SUSPENDED_COL)
+  unsubSuspended = scoped(SUSPENDED_COL)
     .onSnapshot(async snap => {
       suspendedPatients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderList();
@@ -1592,7 +1632,8 @@ function getAllFacilities() { return [...new Set(accounts.map(a => a.facility))]
 // ── 전체 의뢰 = 실시간(7일) + 추가 로드(과거) 합산, 중복 제거 ──
 function allReferrals() {
   const map = {};
-  [...referrals, ...extReferrals].forEach(r => { map[r.id] = r; });
+  // 실시간 데이터가 항상 우선 (추가 로드본은 불러온 시점의 값이라 오래된 것일 수 있음)
+  [...extReferrals, ...referrals].forEach(r => { map[r.id] = r; });
   return Object.values(map).sort((a,b) => (b.visitDate||'').localeCompare(a.visitDate||''));
 }
 
@@ -1607,7 +1648,7 @@ function isWithinRecentWeek(from) {
   const today = new Date();
   const weekAgo = new Date(today);
   weekAgo.setDate(today.getDate() - 7);
-  return from >= weekAgo.toISOString().split('T')[0];
+  return from >= localDateStr(weekAgo);
 }
 
 // 과거 날짜 범위 추가 로드 (Firestore one-time get)
@@ -1619,10 +1660,15 @@ async function loadRangeIfNeeded(from, to) {
   isLoadingMore = true;
   showLoadingBanner(true);
   try {
-    let query = db.collection(REFS_COL).where('visitDate', '>=', from);
-    if (to) query = query.where('visitDate', '<=', to);
-    const snap = await query.get();
-    const newDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const build = () => {
+      let query = refsByDate().where('visitDate', '>=', from);
+      if (to) query = query.where('visitDate', '<=', to);
+      return query.orderBy('visitDate','desc').get();
+    };
+    let snap;
+    try { snap = await build(); }
+    catch(e) { if (!isMissingIndex(e)) throw e; _noFacilityIndex = true; snap = await build(); }
+    const newDocs = snap.docs.map(toReferral);
     // 기존 extReferrals와 합산 (중복 제외)
     const existingIds = new Set(extReferrals.map(r=>r.id));
     newDocs.forEach(r => { if (!existingIds.has(r.id)) extReferrals.push(r); });
@@ -1661,8 +1707,8 @@ async function loadAllIfNeeded() {
   if (allLoaded) return;
   showLoadingBanner(true, '🔄 전체 데이터를 불러오는 중... (시간이 걸릴 수 있습니다)');
   try {
-    const snap = await db.collection(REFS_COL).get();
-    const allDocs = snap.docs.map(d=>({id:d.id,...d.data()}));
+    const snap = await scoped(REFS_COL).get();
+    const allDocs = snap.docs.map(toReferral);
     const existingIds = new Set([...referrals,...extReferrals].map(r=>r.id));
     allDocs.forEach(r=>{ if(!existingIds.has(r.id)) extReferrals.push(r); });
     allLoaded = true;
@@ -1737,6 +1783,12 @@ async function doLogin() {
     document.getElementById('listSubtitle').textContent = acc.isAdmin ? '전체 의뢰 현황' : acc.facility + ' 의뢰 현황';
     // 기본 필터: 이번 주
     setTimeout(()=>setQuick('week','list'), 100);
+    if (acc.isSuperAdmin && pw === SUPER_ADMIN_DEFAULT_PW) {
+      showModal('🔐 비밀번호를 변경해 주세요', '최고관리자 계정이 <strong>초기 비밀번호</strong>를 그대로 사용 중입니다.<br>초기 비밀번호는 공개된 페이지 소스에서 누구나 볼 수 있으므로 지금 변경해 주세요.', [
+        { label:'나중에', cls:'btn-secondary', action:closeModal },
+        { label:'지금 변경', cls:'btn-primary', action:()=>{ closeModal(); showTab('settings'); } }
+      ]);
+    }
 
   } catch(e) {
     console.error('Login error:', e);
@@ -1761,6 +1813,8 @@ function doLogout() {
   document.getElementById('loginId').value = '';
   document.getElementById('loginPw').value = '';
   document.getElementById('loginError').style.display = 'none';
+  // 공용 PC에서 이전 사용자의 화면·데이터가 남지 않도록 완전히 새로 시작
+  location.reload();
 }
 
 // ═══════════════════════════════════════════════
@@ -1819,7 +1873,7 @@ async function doAdminSearch() {
   if (!from && !to) {
     await loadAllIfNeeded();
   } else if (from && !isWithinRecentWeek(from)) {
-    await loadRangeIfNeeded(from, to || new Date().toISOString().split('T')[0]);
+    await loadRangeIfNeeded(from, to || localDateStr());
   }
   showLoadingBanner(false);
   renderAdmin();
@@ -1862,20 +1916,22 @@ function setQuick(range, scope) {
 // ═══════════════════════════════════════════════
 function initForm() {
   const dg = document.getElementById('diag-grid'); dg.innerHTML='';
-  DIAG_LIST.forEach(d => { dg.innerHTML += `<label class="checkbox-item"><input type="checkbox" name="diag" value="${d}"><span>${d}</span></label>`; });
+  DIAG_LIST.forEach(d => { dg.innerHTML += `<label class="checkbox-item"><input type="checkbox" name="diag" value="${esc(d)}"><span>${esc(d)}</span></label>`; });
   renderRefGrid();
   document.getElementById('f-facility').value = currentUser.isAdmin ? '' : currentUser.facility;
-  document.getElementById('f-visitDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('f-visitDate').value = localDateStr();
 }
 
 function renderRefGrid() {
   const rg = document.getElementById('ref-grid'); if (!rg) return;
-  const list = currentRefList.length ? currentRefList : REF_LIST;
+  const base = currentRefList.length ? currentRefList : REF_LIST;
+  // 수정 중인 의뢰에만 있는(목록에서 빠진) 항목도 표시해 저장 시 사라지지 않게 함
+  const list = [...base, ...editExtraRefs.filter(x=>!base.includes(x))];
   // Preserve current checked state
   const checked = new Set(Array.from(document.querySelectorAll('input[name="ref"]:checked')).map(c=>c.value));
   rg.innerHTML='';
   list.forEach(r => {
-    rg.innerHTML += `<label class="checkbox-item"><input type="checkbox" name="ref" value="${r}"${checked.has(r)?' checked':''}><span>${r}</span></label>`;
+    rg.innerHTML += `<label class="checkbox-item"><input type="checkbox" name="ref" value="${esc(r)}"${checked.has(r)?' checked':''}><span>${esc(r)}</span></label>`;
   });
 }
 
@@ -1907,8 +1963,19 @@ function applyIdentityLock(locked) {
   } else if (notice) notice.style.display='none';
 }
 
+// 폼 상단 제목 + 요양원 칸 상태 (관리자는 신규 작성 시 요양원을 직접 선택)
+function setFormMode(r) {
+  document.getElementById('formTitle').textContent = r ? `의뢰지 수정 — ${r.patient}` : '가정간호 의뢰지 작성';
+  document.getElementById('formSubtitle').textContent = r ? `${r.facility} · 방문 요청일 ${r.visitDate}` : '새 의뢰서를 작성합니다';
+  const fac = document.getElementById('f-facility');
+  const pick = !r && !!currentUser?.isAdmin;
+  fac.readOnly = !pick;
+  fac.placeholder = pick ? '요양원 선택' : '';
+  document.getElementById('facilityOptions').innerHTML = pick ? getAllFacilities().map(f=>`<option value="${esc(f)}"></option>`).join('') : '';
+}
+
 function resetForm() {
-  applyIdentityLock(false);
+  applyIdentityLock(false); editExtraRefs = [];
   ['f-patient','f-birth','f-address','f-room','f-guardian','f-special','f-symptoms','f-diagOther','f-refOther','f-memo'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
   });
@@ -1916,25 +1983,36 @@ function resetForm() {
     const el=document.getElementById(id); if(el) el.value='';
   });
   document.querySelectorAll('input[name="diag"],input[name="ref"]').forEach(cb=>cb.checked=false);
-  editingId=null; formAttachments=[]; renderFormAttachPreview();
+  editingId=null; formAttachments=[]; renderFormAttachPreview(); setFormMode(null);
   document.getElementById('f-facility').value = currentUser?.isAdmin ? '' : (currentUser?.facility||'');
-  document.getElementById('f-visitDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('f-visitDate').value = localDateStr();
 }
 
 // ═══════════════════════════════════════════════
 //  SAVE REFERRAL → FIRESTORE
 // ═══════════════════════════════════════════════
 async function saveReferral() {
+  if (_savingReferral) return;
+  if (!navigator.onLine) { showToast('⚠️ 인터넷 연결이 끊겨 있습니다. 연결 확인 후 다시 저장해 주세요.'); return; }
+  const btn = document.getElementById('saveReferralBtn'), label = btn.textContent;
+  _savingReferral = true; btn.disabled = true; btn.textContent = '저장 중...';
+  try { await doSaveReferral(); }
+  finally { _savingReferral = false; btn.disabled = false; btn.textContent = label; }
+}
+async function doSaveReferral() {
   const facility  = document.getElementById('f-facility').value.trim();
   const patient   = document.getElementById('f-patient').value.trim();
   const visitDate = document.getElementById('f-visitDate').value;
   const room      = document.getElementById('f-room').value.trim();
   const symptoms  = document.getElementById('f-symptoms').value.trim();
   if (!facility) { showToast('⚠️ 요양원명을 입력해 주세요.'); return; }
+  if (!editingId && currentUser.isAdmin && !getAllFacilities().includes(facility)) { showToast('⚠️ 등록된 요양원 중에서 선택해 주세요.'); return; }
   if (!patient)  { showToast('⚠️ 환자명을 입력해 주세요.'); return; }
   if (!visitDate){ showToast('⚠️ 방문 요청일을 선택해 주세요.'); return; }
   if (!room)     { showToast('⚠️ 층/호실을 입력해 주세요.'); return; }
 
+  // 인적사항이 잠긴 수정에서는 검증 생략 (본인이 고칠 수 없는 과거 형식 때문에 저장이 막히지 않도록)
+  if (!editingId || currentUser.isSuperAdmin) {
   // 생년월일 검증 — 8자리(YYYYMMDD) 또는 주민번호 13자리 필수
   const birthVal = document.getElementById('f-birth').value.trim();
   if (!birthVal) {
@@ -1956,6 +2034,7 @@ async function saveReferral() {
     setTimeout(()=>{ document.getElementById('f-birth').style.borderColor = ''; }, 3000);
     return;
   }
+  }
 
   if (!symptoms) { showToast('⚠️ 현재증상을 입력해 주세요.'); return; }
 
@@ -1971,7 +2050,7 @@ async function saveReferral() {
       // 관리자는 확인 후 강제 진행 가능
       const reasonText = susp.reason==='auto' ? `${susp.basedOnMonth} 본인부담금 미수` : (susp.note ? `관리자 지정 — ${susp.note}` : '관리자 지정 중단');
       const proceed = await new Promise(resolve=>{
-        showModal('🚫 가정간호 중단 환자', `'${patient}' 환자는 현재 가정간호 중단 상태입니다.<br><span style="color:#991b1b;font-size:12px">사유: ${reasonText}</span><br><br>그래도 의뢰를 작성하시겠습니까?`, [
+        showModal('🚫 가정간호 중단 환자', `'${esc(patient)}' 환자는 현재 가정간호 중단 상태입니다.<br><span style="color:#991b1b;font-size:12px">사유: ${esc(reasonText)}</span><br><br>그래도 의뢰를 작성하시겠습니까?`, [
           { label:'취소', cls:'btn-secondary', action:()=>{ closeModal(); resolve(false); } },
           { label:'작성 진행', cls:'btn-danger', action:()=>{ closeModal(); resolve(true); } }
         ]);
@@ -2006,30 +2085,28 @@ async function saveReferral() {
 
   try {
     if (editingId) {
-      // Merge new attachments with existing ones
-      const existing = allReferrals().find(r=>r.id===editingId);
-      // 환자 인적사항은 최고관리자 외 수정 불가 — 화면 조작과 무관하게 기존 값 유지
-      if (existing && !currentUser.isSuperAdmin) {
-        data.facility = existing.facility;
-        data.patient  = existing.patient;
-        data.birth    = existing.birth;
-        data.address  = existing.address || '';
-        data.guardian = existing.guardian || '';
-        data.visitDate = existing.visitDate;
-      }
-      data.attachments = [...(existing?.attachments||[]), ...formAttachments];
-      data.resultImages = existing?.resultImages || [];
-      data.createdAt = existing?.createdAt || now;
-      data.status = existing?.status || 'new';
+      const id = editingId;
+      const existing = allReferrals().find(r=>r.id===id);
+      if (!existing) { showToast('⚠️ 원본 의뢰를 찾을 수 없습니다. 목록에서 다시 열어 주세요.'); return; }
+      // 바뀐 항목만 update — 본인부담금·수납상태·처리상태·결과이미지·작성자는 절대 건드리지 않음
+      const patch = { room, symptoms, vitals, diagnoses:diags, referrals:refs,
+        special:data.special, memo:data.memo, updatedAt:now, updatedBy:currentUser.id };
+      // 환자 인적사항·방문일은 최고관리자만 변경 가능
+      if (currentUser.isSuperAdmin)
+        Object.assign(patch, { patient, birth:data.birth, address:data.address, guardian:data.guardian, visitDate });
+      const attachments = [...(existing.attachments||[]), ...formAttachments];
 
       // 저장 전 전체 문서 용량 사전 체크 (Firestore 1MB 한계)
-      const sizeCheck = estimateDocSizeKB(data);
+      const sizeCheck = estimateDocSizeKB({ ...existing, ...patch, attachments });
       if (sizeCheck > 950) {
         showToast(`⚠️ 첨부파일 총 용량이 너무 큽니다 (약 ${sizeCheck}KB / 최대 950KB). 첨부파일 일부를 삭제하거나 더 작은 파일로 교체해 주세요.`);
         return;
       }
-
-      await db.collection(REFS_COL).doc(editingId).set(data);
+      await db.collection(REFS_COL).doc(id).update(formAttachments.length
+        ? { ...patch, attachments: firebase.firestore.FieldValue.arrayUnion(...formAttachments) } : patch);
+      // 과거 의뢰(실시간 구독 범위 밖)도 화면에 즉시 반영
+      if (![...referrals, ...extReferrals].some(x=>x.id===id)) extReferrals.push({ ...existing });
+      applyLocalUpdate(id, { ...patch, attachments });
       showToast('✅ 의뢰가 수정되었습니다.');
     } else {
       data.attachments = [...formAttachments];
@@ -2047,10 +2124,11 @@ async function saveReferral() {
       sendEmailNotification(data);
       showToast('✅ 의뢰가 저장되었습니다.');
     }
-    editingId=null; formAttachments=[]; renderFormAttachPreview();
+    resetForm();
     showTab('list');
   } catch(e) {
     console.error('Save error:', e);
+    if (e.code==='not-found') { showToast('⚠️ 이미 삭제된 의뢰입니다. 원무과에 확인해 주세요.'); return; }
     // Firestore 용량 초과 에러를 알아보기 쉽게 변환
     const msg = (e.message||'').toLowerCase();
     if (msg.includes('longer than') || msg.includes('exceeds') || msg.includes('size') || e.code==='invalid-argument') {
@@ -2068,8 +2146,8 @@ function estimateDocSizeKB(data) {
     attachments: (data.attachments||[]).map(a=>({...a, data:''})), // data 필드는 별도 계산
     resultImages: (data.resultImages||[]).map(a=>({...a, data:''})),
   }).length;
-  (data.attachments||[]).forEach(a => { bytes += (a.data?.length||0) * 0.75; });
-  (data.resultImages||[]).forEach(a => { bytes += (a.data?.length||0) * 0.75; });
+  (data.attachments||[]).forEach(a => { bytes += (a.data?.length||0); });
+  (data.resultImages||[]).forEach(a => { bytes += (a.data?.length||0); });
   return Math.round(bytes/1024);
 }
 
@@ -2089,7 +2167,7 @@ function getVisibleReferrals() {
   const q   = (document.getElementById('searchInput')?.value||'').toLowerCase();
   const fac = document.getElementById('filterFacility')?.value||'';
   const st  = document.getElementById('filterStatus')?.value||'';
-  if (q)   list = list.filter(r=>r.patient.includes(q)||r.room.toLowerCase().includes(q));
+  if (q)   list = list.filter(r=>r.patient.toLowerCase().includes(q)||r.room.toLowerCase().includes(q));
   if (fac) list = list.filter(r=>r.facility===fac);
   if (st)  list = list.filter(r=>r.status===st);
   return list;
@@ -2099,7 +2177,7 @@ function getAdminReferrals() {
   const q   = (document.getElementById('adminSearch')?.value||'').toLowerCase();
   const fac = document.getElementById('adminFacility')?.value||'';
   const st  = document.getElementById('adminStatus')?.value||'';
-  if (q)   list = list.filter(r=>r.patient.includes(q)||r.facility.includes(q));
+  if (q)   list = list.filter(r=>r.patient.toLowerCase().includes(q)||r.facility.toLowerCase().includes(q));
   if (fac) list = list.filter(r=>r.facility===fac);
   if (st)  list = list.filter(r=>r.status===st);
   return list;
@@ -2119,7 +2197,7 @@ async function onDateFilterChange(scope) {
 
   // 최근 7일 이전 범위가 포함되면 과거 데이터 추가 로드
   if (from && !isWithinRecentWeek(from)) {
-    await loadRangeIfNeeded(from, to || new Date().toISOString().split('T')[0]);
+    await loadRangeIfNeeded(from, to || localDateStr());
     if (scope==='admin') renderAdmin(); else renderList();
   }
 }
@@ -2152,8 +2230,8 @@ function renderList() {
   }
 
   list.forEach(r => {
-    const dTags=r.diagnoses.slice(0,2).map(d=>`<span class="tag tag-diag">${d}</span>`).join('');
-    const rTags=r.referrals.slice(0,2).map(d=>`<span class="tag tag-ref">${d}</span>`).join('');
+    const dTags=r.diagnoses.slice(0,2).map(d=>`<span class="tag tag-diag">${esc(d)}</span>`).join('');
+    const rTags=r.referrals.slice(0,2).map(d=>`<span class="tag tag-ref">${esc(d)}</span>`).join('');
     const more=r.referrals.length>2?`<span class="tag tag-warn">+${r.referrals.length-2}</span>`:'';
     const badge=r.status==='done'?'<span class="status-badge status-done">처리완료</span>':'<span class="status-badge status-new">신규</span>';
     const imgBadge=(r.resultImages||[]).length>0?`<span class="img-count-badge">🔬 ${r.resultImages.length}장</span>`:'';
@@ -2163,12 +2241,12 @@ function renderList() {
     const d=new Date(r.visitDate+'T00:00:00').toLocaleDateString('ko-KR',{month:'short',day:'numeric'});
     grid.innerHTML+=`
     <div class="ref-card" onclick="showDetail('${r.id}')">
-      <div class="card-header"><span class="card-facility">${r.facility}</span><span class="card-date">방문 ${d}</span></div>
+      <div class="card-header"><span class="card-facility">${esc(r.facility)}</span><span class="card-date">방문 ${esc(d)}</span></div>
       <div class="card-body">
-        <div class="card-patient">${r.patient}</div>
-        <div class="card-room">${r.room}</div>
+        <div class="card-patient">${esc(r.patient)}</div>
+        <div class="card-room">${esc(r.room)}</div>
         <div class="card-tags">${dTags}${rTags}${more}</div>
-        <div class="card-symptoms">${r.symptoms||'증상 미입력'}</div>
+        <div class="card-symptoms">${esc(r.symptoms||'증상 미입력')}</div>
       </div>
       <div class="card-footer"><span style="display:flex;gap:6px;align-items:center">${imgBadge}${copayBadge}</span>${badge}</div>
     </div>`;
@@ -2181,8 +2259,8 @@ function renderList() {
 function showDetail(id) {
   const r=allReferrals().find(x=>x.id===id); if(!r) return;
   const v=r.vitals||{};
-  const vStr=[v.bp?`혈압:${v.bp}`:'',v.pulse?`맥박:${v.pulse}`:'',v.temp?`체온:${v.temp}℃`:'',
-    v.resp?`호흡:${v.resp}`:'',v.spo2?`SpO2:${v.spo2}%`:'',v.glucose?`혈당:${v.glucose}`:'',v.other||'']
+  const vStr=[v.bp?`혈압:${esc(v.bp)}`:'',v.pulse?`맥박:${esc(v.pulse)}`:'',v.temp?`체온:${esc(v.temp)}℃`:'',
+    v.resp?`호흡:${esc(v.resp)}`:'',v.spo2?`SpO2:${esc(v.spo2)}%`:'',v.glucose?`혈당:${esc(v.glucose)}`:'',v.other||'']
     .filter(Boolean).join(' | ');
   const canEdit=currentUser.isAdmin||currentUser.facility===r.facility;
   const imgs=r.resultImages||[], hasImages=imgs.length>0;
@@ -2219,12 +2297,12 @@ function showDetail(id) {
   const imgGalleryHtml=hasImages
     ?`<div class="img-gallery">${imgs.map((img,i)=>`
         <div class="img-card">
-          <img src="${img.data}" alt="검사결과 ${i+1}" onclick="openLightbox('${r.id}',${i})">
+          <img src="${esc(img.data)}" alt="검사결과 ${i+1}" onclick="openLightbox('${r.id}',${i})">
           <div class="img-card-overlay">
             <button class="img-overlay-btn" onclick="openLightbox('${r.id}',${i})">🔍 확대</button>
             ${currentUser.isSuperAdmin?`<button class="img-overlay-btn del" onclick="deleteResultImage('${r.id}',${i})">🗑</button>`:''}
           </div>
-          <div class="img-meta">${img.name||'이미지 '+(i+1)} · ${img.uploadedAt?new Date(img.uploadedAt).toLocaleDateString('ko-KR'):''}</div>
+          <div class="img-meta">${esc(img.name||'이미지 '+(i+1))} · ${img.uploadedAt?new Date(img.uploadedAt).toLocaleDateString('ko-KR'):''}</div>
         </div>`).join('')}</div>`
     :`<div class="img-empty">${currentUser.isAdmin?'아래에서 검사결과 이미지를 업로드해 주세요.':'검사결과 이미지가 아직 업로드되지 않았습니다.<br>관리자가 업로드하면 이곳에 표시됩니다.'}</div>`;
   const uploadZoneHtml=currentUser.isAdmin?`
@@ -2240,28 +2318,28 @@ function showDetail(id) {
     <div class="detail-back" onclick="showTab('list')">← 목록으로 돌아가기</div>
     <div class="detail-section">
       <div class="detail-section-header">🏠 기본 정보</div>
-      <div class="detail-row"><div class="detail-label">요양원</div><div class="detail-value">${r.facility}</div></div>
-      <div class="detail-row"><div class="detail-label">환자명</div><div class="detail-value"><strong>${r.patient}</strong></div></div>
-      <div class="detail-row"><div class="detail-label">생년월일</div><div class="detail-value">${r.birth||'-'}</div></div>
-      <div class="detail-row"><div class="detail-label">주소</div><div class="detail-value">${r.address||'-'}</div></div>
-      <div class="detail-row"><div class="detail-label">층/호실</div><div class="detail-value">${r.room}</div></div>
-      <div class="detail-row"><div class="detail-label">보호자 연락처</div><div class="detail-value">${r.guardian||'-'}</div></div>
-      <div class="detail-row"><div class="detail-label">방문 요청일</div><div class="detail-value">${r.visitDate}</div></div>
+      <div class="detail-row"><div class="detail-label">요양원</div><div class="detail-value">${esc(r.facility)}</div></div>
+      <div class="detail-row"><div class="detail-label">환자명</div><div class="detail-value"><strong>${esc(r.patient)}</strong></div></div>
+      <div class="detail-row"><div class="detail-label">생년월일</div><div class="detail-value">${esc(r.birth||'-')}</div></div>
+      <div class="detail-row"><div class="detail-label">주소</div><div class="detail-value">${esc(r.address||'-')}</div></div>
+      <div class="detail-row"><div class="detail-label">층/호실</div><div class="detail-value">${esc(r.room)}</div></div>
+      <div class="detail-row"><div class="detail-label">보호자 연락처</div><div class="detail-value">${esc(r.guardian||'-')}</div></div>
+      <div class="detail-row"><div class="detail-label">방문 요청일</div><div class="detail-value">${esc(r.visitDate)}</div></div>
     </div>
     <div class="detail-section">
       <div class="detail-section-header">🩺 진단명</div>
-      <div class="detail-row"><div class="detail-label">진단</div><div class="detail-value">${r.diagnoses.join(', ')||'-'}</div></div>
-      <div class="detail-row"><div class="detail-label">특이사항</div><div class="detail-value">${r.special||'-'}</div></div>
+      <div class="detail-row"><div class="detail-label">진단</div><div class="detail-value">${esc(r.diagnoses.join(', ')||'-')}</div></div>
+      <div class="detail-row"><div class="detail-label">특이사항</div><div class="detail-value">${esc(r.special||'-')}</div></div>
     </div>
     <div class="detail-section">
       <div class="detail-section-header">📊 증상 및 활력징후</div>
-      <div class="detail-row"><div class="detail-label">현재증상</div><div class="detail-value">${r.symptoms||'-'}</div></div>
-      <div class="detail-row"><div class="detail-label">활력징후</div><div class="detail-value">${vStr||'-'}</div></div>
+      <div class="detail-row"><div class="detail-label">현재증상</div><div class="detail-value">${esc(r.symptoms||'-')}</div></div>
+      <div class="detail-row"><div class="detail-label">활력징후</div><div class="detail-value">${esc(vStr||'-')}</div></div>
     </div>
     <div class="detail-section">
       <div class="detail-section-header">📝 의뢰내용</div>
-      <div class="detail-row"><div class="detail-label">의뢰항목</div><div class="detail-value">${r.referrals.join(', ')||'-'}</div></div>
-      <div class="detail-row"><div class="detail-label">추가메모</div><div class="detail-value">${r.memo||'-'}</div></div>
+      <div class="detail-row"><div class="detail-label">의뢰항목</div><div class="detail-value">${esc(r.referrals.join(', ')||'-')}</div></div>
+      <div class="detail-row"><div class="detail-label">추가메모</div><div class="detail-value">${esc(r.memo||'-')}</div></div>
     </div>
     <div class="detail-section">
       <div class="detail-section-header" style="justify-content:space-between">
@@ -2307,13 +2385,13 @@ function showDetail(id) {
           }
           const isPaid = r.paymentStatus==='paid';
           const payBadge = isPaid
-            ? `<span class="pay-badge paid">🔵 수납완료${r.paymentDate?` (${r.paymentDate})`:''}</span>`
+            ? `<span class="pay-badge paid">🔵 수납완료${r.paymentDate?` (${esc(r.paymentDate)})`:''}</span>`
             : `<span class="pay-badge unpaid">🔴 미수</span>`;
           const adminControls = currentUser.isAdmin ? `
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
               <button class="btn-secondary" style="font-size:12px;padding:6px 12px" onclick="openEditCopay('${r.id}',${copay})">✏️ 금액 수정</button>
               ${isPaid
-                ? `<button class="btn-secondary" style="font-size:12px;padding:6px 12px" onclick="openEditPaymentDate('${r.id}','${r.paymentDate||''}')">📅 수납일 수정</button>
+                ? `<button class="btn-secondary" style="font-size:12px;padding:6px 12px" onclick="openEditPaymentDate('${r.id}','${esc(r.paymentDate||'')}')">📅 수납일 수정</button>
                    <button class="btn-secondary" style="font-size:12px;padding:6px 12px;color:#991b1b;border-color:#fecaca" onclick="setPaymentUnpaid('${r.id}')">🔴 미수로 변경</button>`
                 : `<button class="btn-primary" style="font-size:12px;padding:6px 12px" onclick="openPaymentComplete('${r.id}')">🔵 수납완료 처리</button>`
               }
@@ -2333,7 +2411,7 @@ function showDetail(id) {
         <button class="btn-secondary" onclick="printReferral('${r.id}')">🖨 인쇄</button>
         ${canEdit?`<button class="btn-secondary" onclick="editReferral('${r.id}')">✏️ 수정</button>`:''}
         ${r.status==='new' && !currentUser.isAdmin ? statusBtn : ''}
-        ${r.status==='done' ? `<button class="btn-secondary" onclick="toggleStatus('${r.id}')">↩ 신규로</button>` : ''}
+        ${r.status==='done' && (currentUser.isAdmin || !r.copaySet) ? `<button class="btn-secondary" onclick="toggleStatus('${r.id}')">↩ 신규로</button>` : ''}
         ${currentUser.isSuperAdmin?`<button class="btn-danger" onclick="confirmDelete('${r.id}')">🗑 삭제</button>`:''}
       </div>
     </div>`;
@@ -2342,28 +2420,32 @@ function showDetail(id) {
 
 function editReferral(id) {
   const r=allReferrals().find(x=>x.id===id); if(!r) return;
-  editingId=id; formAttachments=[];
-  showTab('form');
-  setTimeout(()=>{
-    ['facility','patient','birth','address','room','guardian','special','symptoms','diagOther','refOther','memo'].forEach(k=>{
-      const el=document.getElementById('f-'+k); if(el) el.value=r[k]||'';
-    });
-    document.getElementById('f-visitDate').value=r.visitDate;
-    const vt=r.vitals||{};
-    ['bp','pulse','temp','resp','spo2','glucose','other'].forEach(k=>{
-      const el=document.getElementById('v-'+k); if(el) el.value=vt[k]||'';
-    });
-    document.querySelectorAll('input[name="diag"]').forEach(cb=>cb.checked=r.diagnoses.includes(cb.value));
-    document.querySelectorAll('input[name="ref"]').forEach(cb=>cb.checked=r.referrals.includes(cb.value));
-    applyIdentityLock(!currentUser.isSuperAdmin);
-  },50);
+  if (!currentUser.isAdmin && currentUser.facility!==r.facility) return;
+  resetForm();
+  editingId=id;
+  // 저장된 '기타: ...' 항목은 기타 입력칸으로 되돌림
+  const others = list => list.filter(x=>x.startsWith('기타: ')).map(x=>x.slice(4)).join(', ');
+  editExtraRefs = r.referrals.filter(x=>!x.startsWith('기타: '));
+  showTab('form', true);
+  ['facility','patient','birth','address','room','guardian','special','symptoms','memo','visitDate'].forEach(k=>{
+    const el=document.getElementById('f-'+k); if(el) el.value=r[k]||'';
+  });
+  document.getElementById('f-diagOther').value=others(r.diagnoses);
+  document.getElementById('f-refOther').value=others(r.referrals);
+  const vt=r.vitals||{};
+  ['bp','pulse','temp','resp','spo2','glucose','other'].forEach(k=>{
+    const el=document.getElementById('v-'+k); if(el) el.value=vt[k]||'';
+  });
+  document.querySelectorAll('input[name="diag"]').forEach(cb=>cb.checked=r.diagnoses.includes(cb.value));
+  document.querySelectorAll('input[name="ref"]').forEach(cb=>cb.checked=r.referrals.includes(cb.value));
+  setFormMode(r);
+  applyIdentityLock(!currentUser.isSuperAdmin);
 }
 
 // 로컬 referrals 배열을 즉시 갱신 + 화면 즉시 반영, Firestore 저장은 백그라운드
 function applyLocalUpdate(id, patch) {
   // referrals(7일) + extReferrals(과거) 모두 업데이트
-  const r = allReferrals().find(x=>x.id===id) || extReferrals.find(x=>x.id===id);
-  if (r) Object.assign(r, patch);
+  [...referrals, ...extReferrals].filter(x=>x.id===id).forEach(r=>Object.assign(r, patch));
   renderList();
   if (currentUser?.isAdmin) renderAdmin();
   updateCounts();
@@ -2371,9 +2453,10 @@ function applyLocalUpdate(id, patch) {
 
 async function toggleStatus(id) {
   const r=allReferrals().find(x=>x.id===id); if(!r) return;
+  if (r.status!=='new' && r.copaySet && !currentUser.isAdmin) { showToast('⚠️ 본인부담금이 등록된 의뢰는 병원에서만 되돌릴 수 있습니다.'); return; }
   const newStatus=r.status==='new'?'done':'new';
   const update = { status:newStatus, updatedAt:new Date().toISOString() };
-  if (newStatus==='new') update.copay = 0;
+  // 본인부담금·수납 기록은 지우지 않고 보존 (다시 처리완료하면 그대로 이어짐)
   // 즉시 화면 반영
   applyLocalUpdate(id, update);
   showDetail(id);
@@ -2387,12 +2470,14 @@ async function toggleStatus(id) {
 async function confirmComplete(id) {
   const inp = document.getElementById(`copayInput-${id}`);
   const copay = inp ? Math.max(0, parseInt(inp.value)||0) : 0;
+  const prev = allReferrals().find(x=>x.id===id);
+  const wasPaid = prev?.paymentStatus==='paid'; // 신규로 되돌렸다가 재처리하는 경우 수납기록 유지
   const update = {
     status: 'done',
     copay,
     copaySet: true,
-    paymentStatus: 'unpaid',
-    paymentDate: null,
+    paymentStatus: wasPaid ? 'paid' : 'unpaid',
+    paymentDate: wasPaid ? (prev.paymentDate||null) : null,
     copayDate: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -2464,7 +2549,7 @@ function setPaymentUnpaid(id) {
 }
 
 function openPaymentComplete(id) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateStr();
   document.getElementById('modalTitle').textContent = '수납완료 처리';
   document.getElementById('modalContent').innerHTML = `
     <div class="modal-form">
@@ -2494,7 +2579,8 @@ function doPaymentComplete(id) {
   const r = allReferrals().find(x=>x.id===id);
   if (r) {
     const key = suspensionKey(r.facility, r.patient, r.birth||'');
-    if (suspendedPatients.find(s=>s.id===key)) {
+    // 자동(미수) 중단만 해제 — 입원 등 관리자가 직접 지정한 중단은 유지
+    if (suspendedPatients.find(s=>s.id===key && s.reason==='auto')) {
       db.collection(SUSPENDED_COL).doc(key).delete()
         .then(()=>showToast(`✅ '${r.patient}' 환자가 가정간호 중단 명단에서 해제되었습니다. (의뢰 작성 재개)`))
         .catch(()=>{});
@@ -2523,14 +2609,17 @@ function confirmDelete(id) {
     showModal('삭제 불가', '⚠️ 의뢰 삭제는 최고관리자(원무과)만 처리할 수 있습니다.', [{ label:'확인', cls:'btn-secondary', action:closeModal }]);
     return;
   }
-  showModal('의뢰 삭제 확인', `'${r.patient}' 의뢰를 삭제하시겠습니까? 복구할 수 없습니다.`, [
+  showModal('의뢰 삭제 확인', `'${esc(r.patient)}' 의뢰를 삭제하시겠습니까? 복구할 수 없습니다.`, [
     { label:'취소', cls:'btn-secondary', action:closeModal },
     { label:'삭제', cls:'btn-danger', action:async()=>{ await deleteReferral(id); closeModal(); } }
   ]);
 }
 async function deleteReferral(id) {
+  if (!currentUser?.isSuperAdmin) return;
   try {
     await db.collection(REFS_COL).doc(id).delete();
+    referrals = referrals.filter(r=>r.id!==id); extReferrals = extReferrals.filter(r=>r.id!==id);
+    renderList(); renderAdmin(); updateCounts();
     showToast('🗑 삭제되었습니다.');
     showTab('list');
   } catch(e) { showToast('❌ 삭제 실패: '+e.message); }
@@ -2577,7 +2666,7 @@ async function renderAdminStats() {
       const fTotal = list.filter(r=>r.facility===f).length;
       const fNew   = list.filter(r=>r.facility===f&&r.status==='new').length;
       return `<div class="stat-card">
-        <div class="stat-label">${f}</div>
+        <div class="stat-label">${esc(f)}</div>
         <div class="stat-value">${fTotal}</div>
         <div class="stat-sub">대기 ${fNew}건</div>
       </div>`;
@@ -2592,11 +2681,11 @@ function renderAdmin() {
   const list=getAdminReferrals();
   document.getElementById('adminTbody').innerHTML=list.map(r=>`
     <tr>
-      <td>${r.facility}</td>
-      <td><a onclick="showDetail('${r.id}')">${r.patient}</a></td>
-      <td>${r.room}</td><td>${r.visitDate}</td>
-      <td>${r.diagnoses.slice(0,2).join(', ')||'-'}</td>
-      <td>${r.referrals.slice(0,2).join(', ')||'-'}${r.referrals.length>2?` +${r.referrals.length-2}`:''}</td>
+      <td>${esc(r.facility)}</td>
+      <td><a onclick="showDetail('${r.id}')">${esc(r.patient)}</a></td>
+      <td>${esc(r.room)}</td><td>${esc(r.visitDate)}</td>
+      <td>${esc(r.diagnoses.slice(0,2).join(', ')||'-')}</td>
+      <td>${esc(r.referrals.slice(0,2).join(', ')||'-')}${r.referrals.length>2?` +${r.referrals.length-2}`:''}</td>
       <td><span class="status-badge ${r.status==='done'?'status-done':'status-new'}">${r.status==='done'?'처리완료':'신규'}</span></td>
       <td style="display:flex;gap:6px">
         <button class="btn-secondary btn-xs" onclick="editReferral('${r.id}')">수정</button>
@@ -2671,14 +2760,14 @@ function exportExcel(scope) {
   XLSX.utils.book_append_sheet(wb, ws, '가정간호의뢰');
 
   // 파일명에 기간 포함
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateStr();
   const facility = currentUser.isAdmin ? '전체' : currentUser.facility;
   const dateRange = (() => {
     const fromEl = document.getElementById(scope==='admin' ? 'adminDateFrom' : 'dateFrom');
     const toEl   = document.getElementById(scope==='admin' ? 'adminDateTo'   : 'dateTo');
     const f = fromEl?.value, t = toEl?.value;
-    if (f && t) return `_${f}~${t}`;
-    if (f) return `_${f}이후`;
+    if (f && t) return `_${esc(f)}~${t}`;
+    if (f) return `_${esc(f)}이후`;
     return '';
   })();
 
@@ -2695,15 +2784,15 @@ function renderAccounts() {
   accts.forEach(a=>{
     grid.innerHTML+=`
     <div class="acct-card">
-      <div class="acct-card-header"><span class="acct-name">${a.facility}</span><span style="font-size:11px;opacity:.7">${a.name}</span></div>
+      <div class="acct-card-header"><span class="acct-name">${esc(a.facility)}</span><span style="font-size:11px;opacity:.7">${esc(a.name)}</span></div>
       <div class="acct-body">
-        <div class="acct-row"><span class="acct-row-label">아이디</span><span class="acct-row-val">${a.id}</span></div>
-        <div class="acct-row"><span class="acct-row-label">비밀번호</span><span class="acct-row-val">${a.pw}</span></div>
+        <div class="acct-row"><span class="acct-row-label">아이디</span><span class="acct-row-val">${esc(a.id)}</span></div>
+        <div class="acct-row"><span class="acct-row-label">비밀번호</span><span class="acct-row-val">${esc(a.pw)}</span></div>
         <div class="acct-row"><span class="acct-row-label">의뢰 수</span><span class="acct-row-val">${allReferrals().filter(r=>r.facility===a.facility).length}건</span></div>
       </div>
       <div class="acct-actions">
-        ${currentUser.isSuperAdmin?`<button class="btn-secondary btn-xs" onclick="openEditAccount('${a.id}')">✏️ 수정</button>`:''}
-        ${currentUser.isSuperAdmin?`<button class="btn-danger btn-xs" onclick="confirmDeleteAccount('${a.id}')">🗑 삭제</button>`:''}
+        ${currentUser.isSuperAdmin?`<button class="btn-secondary btn-xs" onclick="openEditAccount('${escJs(a.id)}')">✏️ 수정</button>`:''}
+        ${currentUser.isSuperAdmin?`<button class="btn-danger btn-xs" onclick="confirmDeleteAccount('${escJs(a.id)}')">🗑 삭제</button>`:''}
       </div>
     </div>`;
   });
@@ -2731,7 +2820,8 @@ async function doAddAccount() {
   const id=document.getElementById('ma-id').value.trim();
   const pw=document.getElementById('ma-pw').value.trim();
   if (!facility||!name||!id||!pw) { showToast('⚠️ 모든 항목을 입력해 주세요.'); return; }
-  if (id===ADMIN_ID) { showToast('⚠️ admin은 사용 불가한 아이디입니다.'); return; }
+  if (!currentUser?.isSuperAdmin) return;
+  if (id===ADMIN_ID||id===SUPER_ADMIN_ID||id.includes('/')) { showToast('⚠️ 사용할 수 없는 아이디입니다.'); return; }
   if (accounts.find(a=>a.id===id)) { showToast('⚠️ 이미 사용 중인 아이디입니다.'); return; }
   try {
     await db.collection(ACCTS_COL).doc(id).set({ id, name, facility, pw });
@@ -2746,10 +2836,10 @@ function openEditAccount(id) {
   document.getElementById('modalTitle').textContent=`계정 수정: ${a.facility}`;
   document.getElementById('modalContent').innerHTML=`
     <div class="modal-form">
-      <div><label>요양원명</label><input type="text" id="me-facility" value="${a.facility}"></div>
-      <div><label>계정 이름</label><input type="text" id="me-name" value="${a.name}"></div>
-      <div><label>아이디</label><input type="text" id="me-id" value="${a.id}"><span style="font-size:11px;color:var(--text-muted);margin-top:2px;display:block">※ 변경 시 다음 로그인부터 새 아이디로 사용</span></div>
-      <div><label>비밀번호</label><input type="text" id="me-pw" value="${a.pw}"></div>
+      <div><label>요양원명</label><input type="text" id="me-facility" value="${esc(a.facility)}"><span style="font-size:11px;color:#b45309;margin-top:2px;display:block">※ 요양원명을 바꾸면 기존 의뢰가 이 요양원 화면에 보이지 않게 됩니다</span></div>
+      <div><label>계정 이름</label><input type="text" id="me-name" value="${esc(a.name)}"></div>
+      <div><label>아이디</label><input type="text" id="me-id" value="${esc(a.id)}"><span style="font-size:11px;color:var(--text-muted);margin-top:2px;display:block">※ 변경 시 다음 로그인부터 새 아이디로 사용</span></div>
+      <div><label>비밀번호</label><input type="text" id="me-pw" value="${esc(a.pw)}"></div>
     </div>`;
   showModal(null,null,[
     { label:'취소', cls:'btn-secondary', action:closeModal },
@@ -2761,12 +2851,17 @@ async function doEditAccount(oldId) {
   const facility=document.getElementById('me-facility').value.trim();
   const name=document.getElementById('me-name').value.trim();
   const pw=document.getElementById('me-pw').value.trim();
-  if (!newId) { showToast('⚠️ 아이디를 입력해 주세요.'); return; }
+  if (!currentUser?.isSuperAdmin) return;
+  if (!newId||!facility||!name||!pw) { showToast('⚠️ 모든 항목을 입력해 주세요.'); return; }
+  if (newId===ADMIN_ID||newId===SUPER_ADMIN_ID||newId.includes('/')) { showToast('⚠️ 사용할 수 없는 아이디입니다.'); return; }
   if (newId!==oldId && accounts.find(a=>a.id===newId)) { showToast('⚠️ 이미 사용 중인 아이디입니다.'); return; }
   try {
     if (newId!==oldId) {
-      await db.collection(ACCTS_COL).doc(oldId).delete();
-      await db.collection(ACCTS_COL).doc(newId).set({ id:newId, name, facility, pw });
+      // 한 번에 처리 — 중간에 끊겨 계정이 사라지는 것을 방지
+      const batch = db.batch();
+      batch.set(db.collection(ACCTS_COL).doc(newId), { id:newId, name, facility, pw });
+      batch.delete(db.collection(ACCTS_COL).doc(oldId));
+      await batch.commit();
     } else {
       await db.collection(ACCTS_COL).doc(oldId).update({ name, facility, pw });
     }
@@ -2782,7 +2877,7 @@ function confirmDeleteAccount(id) {
     return;
   }
   const cnt=allReferrals().filter(r=>r.facility===a.facility).length;
-  showModal('계정 삭제 확인', `'${a.facility}' 계정을 삭제하시겠습니까?\n연결된 의뢰 ${cnt}건은 유지됩니다.`, [
+  showModal('계정 삭제 확인', `'${esc(a.facility)}' 계정을 삭제하시겠습니까?\n연결된 의뢰 ${cnt}건은 유지됩니다.`, [
     { label:'취소', cls:'btn-secondary', action:closeModal },
     { label:'삭제', cls:'btn-danger', action:async()=>{ await db.collection(ACCTS_COL).doc(id).delete(); closeModal(); showToast('🗑 삭제되었습니다.'); } }
   ]);
@@ -2793,7 +2888,8 @@ async function changeAdminPassword() {
   const newPw=document.getElementById('adminPwNew').value;
   const confirm=document.getElementById('adminPwConfirm').value;
   if (!current||!newPw||!confirm) { showToast('⚠️ 모든 항목을 입력해 주세요.'); return; }
-  const adminPw=await getAdminPw();
+  if (!currentUser?.isSuperAdmin) { showToast('⚠️ 최고관리자(원무과)만 변경할 수 있습니다.'); return; }
+  let adminPw; try { adminPw=await getAdminPw(); } catch(e) { showToast('❌ 연결 오류: '+e.message); return; }
   if (current!==adminPw) { showToast('❌ 현재 비밀번호가 올바르지 않습니다.'); return; }
   if (newPw.length<6) { showToast('⚠️ 새 비밀번호는 6자 이상이어야 합니다.'); return; }
   if (newPw!==confirm) { showToast('⚠️ 새 비밀번호가 일치하지 않습니다.'); return; }
@@ -2811,7 +2907,8 @@ async function changeSuperAdminPassword() {
   const newPw=document.getElementById('superPwNew').value;
   const confirm=document.getElementById('superPwConfirm').value;
   if (!current||!newPw||!confirm) { showToast('⚠️ 모든 항목을 입력해 주세요.'); return; }
-  const superPw=await getSuperAdminPw();
+  if (!currentUser?.isSuperAdmin) { showToast('⚠️ 최고관리자(원무과)만 변경할 수 있습니다.'); return; }
+  let superPw; try { superPw=await getSuperAdminPw(); } catch(e) { showToast('❌ 연결 오류: '+e.message); return; }
   if (current!==superPw) { showToast('❌ 현재 비밀번호가 올바르지 않습니다.'); return; }
   if (newPw.length<6) { showToast('⚠️ 새 비밀번호는 6자 이상이어야 합니다.'); return; }
   if (newPw!==confirm) { showToast('⚠️ 새 비밀번호가 일치하지 않습니다.'); return; }
@@ -2911,9 +3008,6 @@ async function compressImage(file, maxWidthPx=1200, targetKB=300) {
   });
 }
 
-// Firestore 저장 가능한 총 base64 바이트 안전 한도 (문서 1MB 중 이미지에 할당)
-const SAFE_DOC_BYTES = 800 * 1024; // 800KB
-
 // 검사결과 이미지 업로드 (base64 → Firestore 저장)
 function uploadResultImages(event, refId) {
   const files=Array.from(event.target.files); if(!files.length) return;
@@ -2957,14 +3051,17 @@ function uploadResultImages(event, refId) {
 
 async function finalizeImageUpload(refId, images, progEl) {
   // 전체 이미지 합산 크기 확인 (Firestore 1MB 문서 한계)
-  const totalBytes = images.reduce((s, img) => s + (img.data ? img.data.length * 0.75 : 0), 0);
-  if (totalBytes > SAFE_DOC_BYTES) {
-    showToast(`⚠️ 이미지 총 용량이 너무 큽니다 (${Math.round(totalBytes/1024)}KB). 일부를 삭제 후 다시 시도해 주세요.`);
+  // 처방전 첨부까지 합산 (한 문서에 함께 저장됨)
+  const ref = allReferrals().find(x=>x.id===refId) || {};
+  const totalBytes = estimateDocSizeKB({ ...ref, resultImages:images }) * 1024;
+  if (totalBytes > 950*1024) {
+    showToast(`⚠️ 첨부 포함 총 용량이 너무 큽니다 (${Math.round(totalBytes/1024)}KB / 최대 950KB). 일부를 삭제 후 다시 시도해 주세요.`);
     if (progEl) progEl.style.display='none';
     return;
   }
   try {
     await db.collection(REFS_COL).doc(refId).update({ resultImages:images, updatedAt:new Date().toISOString() });
+    applyLocalUpdate(refId, { resultImages:images });
     showToast(`✅ 검사결과 ${images.length}장 저장 완료`);
     if (progEl) setTimeout(()=>{ progEl.style.display='none'; }, 800);
     setTimeout(()=>showDetail(refId), 600);
@@ -2985,6 +3082,7 @@ function deleteResultImage(refId, imgIdx) {
     { label:'삭제', cls:'btn-danger', action:async()=>{
       const imgs=[...r.resultImages]; imgs.splice(imgIdx,1);
       await db.collection(REFS_COL).doc(refId).update({ resultImages:imgs });
+      applyLocalUpdate(refId, { resultImages:imgs });
       closeModal(); showToast('🗑 이미지가 삭제되었습니다.');
       setTimeout(()=>showDetail(refId),400);
     }}
@@ -3088,11 +3186,11 @@ function renderFormAttachPreview() {
     const isImg=f.type&&f.type.startsWith('image/');
     const dataKB = Math.round((f.data?.length||0)*0.75/1024);
     totalKB += dataKB;
-    const thumb=isImg?`<img src="${f.data}" style="width:100%;height:90px;object-fit:cover;display:block">`
+    const thumb=isImg?`<img src="${esc(f.data)}" style="width:100%;height:90px;object-fit:cover;display:block">`
       :`<div style="width:100%;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface2);gap:4px"><span style="font-size:28px">${f.type==='application/pdf'?'📑':'📄'}</span></div>`;
     return `<div style="border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;position:relative">
       ${thumb}
-      <div style="padding:5px 8px;font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff">${f.name}</div>
+      <div style="padding:5px 8px;font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff">${esc(f.name)}</div>
       <div style="padding:0 8px 5px;font-size:10px;color:${dataKB>500?'#dc2626':'#16a34a'};background:#fff;font-weight:600">${dataKB.toLocaleString('ko-KR')}KB</div>
       <button onclick="removeFormAttach(${i})" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center">✕</button>
     </div>`;
@@ -3105,9 +3203,9 @@ function renderDetailAttachments(attachments, refId) {
   return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:14px 20px">
     ${attachments.map((f,i)=>{
       const isImg=f.type&&f.type.startsWith('image/');
-      const thumb=isImg?`<img src="${f.data}" style="width:100%;height:90px;object-fit:cover;display:block;cursor:pointer" onclick="openAttachLightbox('${refId}',${i})">`
+      const thumb=isImg?`<img src="${esc(f.data)}" style="width:100%;height:90px;object-fit:cover;display:block;cursor:pointer" onclick="openAttachLightbox('${refId}',${i})">`
         :`<div style="width:100%;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface2);gap:4px;cursor:pointer" onclick="downloadAttach('${refId}',${i})"><span style="font-size:28px">${f.type==='application/pdf'?'📑':'📄'}</span><span style="font-size:10px;color:var(--text-muted)">클릭하여 열기</span></div>`;
-      return `<div style="border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden">${thumb}<div style="padding:5px 8px;font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff" title="${f.name}">${f.name}</div></div>`;
+      return `<div style="border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden">${thumb}<div style="padding:5px 8px;font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
     }).join('')}
   </div>`;
 }
@@ -3118,6 +3216,7 @@ function downloadAttach(refId,idx) {
 function openAttachLightbox(refId,idx) {
   const r=allReferrals().find(x=>x.id===refId); if(!r||!r.attachments) return;
   const img=r.attachments[idx]; if(!img||!img.type||!img.type.startsWith('image/')) return;
+  lightboxRefId=null; // 이전에 본 다른 환자의 결과이미지로 넘어가지 않도록
   document.getElementById('lightboxImg').src=img.data;
   document.getElementById('lightboxMeta').textContent=img.name||'첨부파일';
   document.getElementById('lightboxIdx').textContent='';
@@ -3130,7 +3229,7 @@ function openAttachLightbox(refId,idx) {
 function printReferral(id) {
   const r=allReferrals().find(x=>x.id===id); if(!r) return;
   const v=r.vitals||{};
-  const html=`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>가정간호 의뢰지 - ${r.patient}</title>
+  const html=`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>가정간호 의뢰지 - ${esc(r.patient)}</title>
 <style>@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:'Noto Sans KR',sans-serif;background:#fff;color:#111;font-size:13px;padding:20px}
 .wrap{max-width:720px;margin:0 auto}.title{text-align:center;font-size:20px;font-weight:700;padding:10px 0 12px;border-bottom:2.5px solid #1a6b5a;margin-bottom:18px;color:#0f4a3d}
@@ -3144,31 +3243,32 @@ td{padding:8px 10px;border:1px solid #c8ddd9;font-size:12px;line-height:1.6;vert
 <div class="title">가정간호 의뢰지</div>
 <div class="section-title">🏠 기본 정보</div>
 <table>
-<tr><th>요양원</th><td>${r.facility}</td><th>방문 요청일</th><td>${r.visitDate}</td></tr>
-<tr><th>환자명</th><td><strong>${r.patient}</strong></td><th>생년월일</th><td>${r.birth||'-'}</td></tr>
-<tr><th>층/호실</th><td>${r.room}</td><th>보호자 연락처</th><td>${r.guardian||'-'}</td></tr>
-<tr><th>주소</th><td colspan="3">${r.address||'-'}</td></tr>
+<tr><th>요양원</th><td>${esc(r.facility)}</td><th>방문 요청일</th><td>${esc(r.visitDate)}</td></tr>
+<tr><th>환자명</th><td><strong>${esc(r.patient)}</strong></td><th>생년월일</th><td>${esc(r.birth||'-')}</td></tr>
+<tr><th>층/호실</th><td>${esc(r.room)}</td><th>보호자 연락처</th><td>${esc(r.guardian||'-')}</td></tr>
+<tr><th>주소</th><td colspan="3">${esc(r.address||'-')}</td></tr>
 </table>
 <div class="section-title">🩺 진단명</div>
-<table><tr><th>진단</th><td><div class="diag-tags">${r.diagnoses.map(d=>`<span class="diag-tag">${d}</span>`).join('')||'-'}</div></td></tr>
-<tr><th>특이사항</th><td>${r.special||'-'}</td></tr></table>
+<table><tr><th>진단</th><td><div class="diag-tags">${r.diagnoses.map(d=>`<span class="diag-tag">${esc(d)}</span>`).join('')||'-'}</div></td></tr>
+<tr><th>특이사항</th><td>${esc(r.special||'-')}</td></tr></table>
 <div class="section-title">📊 현재증상 및 활력징후</div>
-<table><tr><th>현재증상</th><td colspan="3">${r.symptoms||'-'}</td></tr>
+<table><tr><th>현재증상</th><td colspan="3">${esc(r.symptoms||'-')}</td></tr>
 ${(v.bp||v.pulse||v.temp||v.resp||v.spo2||v.glucose)?`<tr>
-${v.bp?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">혈압</div><div style="font-weight:700">${v.bp}</div></td>`:''}
-${v.pulse?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">맥박</div><div style="font-weight:700">${v.pulse}</div></td>`:''}
-${v.temp?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">체온</div><div style="font-weight:700">${v.temp}℃</div></td>`:''}
-${v.resp?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">호흡</div><div style="font-weight:700">${v.resp}</div></td>`:''}
-${v.spo2?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">SpO2</div><div style="font-weight:700">${v.spo2}%</div></td>`:''}
-${v.glucose?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">혈당</div><div style="font-weight:700">${v.glucose}</div></td>`:''}
+${v.bp?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">혈압</div><div style="font-weight:700">${esc(v.bp)}</div></td>`:''}
+${v.pulse?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">맥박</div><div style="font-weight:700">${esc(v.pulse)}</div></td>`:''}
+${v.temp?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">체온</div><div style="font-weight:700">${esc(v.temp)}℃</div></td>`:''}
+${v.resp?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">호흡</div><div style="font-weight:700">${esc(v.resp)}</div></td>`:''}
+${v.spo2?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">SpO2</div><div style="font-weight:700">${esc(v.spo2)}%</div></td>`:''}
+${v.glucose?`<td style="text-align:center;background:#f0f9f6"><div style="font-size:10px;color:#4a7068;font-weight:600">혈당</div><div style="font-weight:700">${esc(v.glucose)}</div></td>`:''}
 </tr>`:''}
 </table>
 <div class="section-title">📝 의뢰내용</div>
-<table><tr><th>의뢰항목</th><td><div class="ref-tags">${r.referrals.map(d=>`<span class="ref-tag">${d}</span>`).join('')||'-'}</div></td></tr>
-<tr><th>추가 메모</th><td>${r.memo||'-'}</td></tr></table>
+<table><tr><th>의뢰항목</th><td><div class="ref-tags">${r.referrals.map(d=>`<span class="ref-tag">${esc(d)}</span>`).join('')||'-'}</div></td></tr>
+<tr><th>추가 메모</th><td>${esc(r.memo||'-')}</td></tr></table>
 <div class="footer">출력일시: ${new Date().toLocaleString('ko-KR')} | ${(bizInfo.orgname||'')+(bizInfo.orgname?' ':'')}가정간호 의뢰 관리 시스템</div>
 </div></body></html>`;
   const pw=window.open('','_blank','width=800,height=900');
+  if (!pw) { showToast('⚠️ 팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용해 주세요.'); return; }
   pw.document.write(html); pw.document.close();
   pw.onload=function(){ pw.print(); };
 }
@@ -3203,18 +3303,18 @@ function applyOrgTitle() {
   const loginTitle = document.getElementById('loginTitle');
   const topbarBrand = document.getElementById('topbarBrand');
   if (loginTitle) loginTitle.textContent = org ? `${org} ${suffix} 시스템` : `${suffix} 시스템`;
-  if (topbarBrand) topbarBrand.innerHTML = `<span>🏥</span>${fullTitle}`;
+  if (topbarBrand) topbarBrand.innerHTML = `<span>🏥</span>${esc(fullTitle)}`;
   document.title = org ? `${fullTitle} 시스템` : `${suffix} 시스템`;
 }
 // 영수증 상단에 들어갈 사업자 정보 HTML
 function bizInfoHtml() {
   if (!bizInfo.name && !bizInfo.regno) return '';
   const lines = [];
-  if (bizInfo.name)  lines.push(`<strong>상호:</strong> ${bizInfo.name}`);
-  if (bizInfo.ceo)   lines.push(`<strong>대표자:</strong> ${bizInfo.ceo}`);
-  if (bizInfo.regno) lines.push(`<strong>사업자등록번호:</strong> ${bizInfo.regno}`);
-  if (bizInfo.tel)   lines.push(`<strong>전화:</strong> ${bizInfo.tel}`);
-  if (bizInfo.addr)  lines.push(`<strong>주소:</strong> ${bizInfo.addr}`);
+  if (bizInfo.name)  lines.push(`<strong>상호:</strong> ${esc(bizInfo.name)}`);
+  if (bizInfo.ceo)   lines.push(`<strong>대표자:</strong> ${esc(bizInfo.ceo)}`);
+  if (bizInfo.regno) lines.push(`<strong>사업자등록번호:</strong> ${esc(bizInfo.regno)}`);
+  if (bizInfo.tel)   lines.push(`<strong>전화:</strong> ${esc(bizInfo.tel)}`);
+  if (bizInfo.addr)  lines.push(`<strong>주소:</strong> ${esc(bizInfo.addr)}`);
   return `<div class="receipt-info" style="border-bottom:2px dashed var(--border);background:#f5f9f8;justify-content:flex-start;gap:18px;flex-wrap:wrap">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
 }
 
@@ -3271,7 +3371,7 @@ async function testEmail() {
   if (!doc.exists||!doc.data().email) { showToast('⚠️ 먼저 설정을 저장해 주세요.'); return; }
   showToast('📤 테스트 메일 발송 중...');
   await sendEmailNotification({ facility:'[테스트]', patient:'홍길동', room:'3층 301호',
-    visitDate:new Date().toISOString().split('T')[0], diagnoses:['고혈압'], symptoms:'테스트 메일입니다.',
+    visitDate:localDateStr(), diagnoses:['고혈압'], symptoms:'테스트 메일입니다.',
     referrals:['CBC보틀'], special:'-', guardian:'010-0000-0000', createdAt:new Date().toISOString(), memo:'-' });
   showToast('📬 테스트 발송 완료. 로그 확인하세요.');
 }
@@ -3334,19 +3434,19 @@ function renderNoticeList() {
     const isUnread = !readNoticeIds.has(n.id);
     const tgtLabel = (!n.targetFacilities||n.targetFacilities.length===0)
       ? '<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🏥 전체</span>'
-      : `<span style="background:#fdf4ff;color:#7e22ce;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🎯 ${n.targetFacilities.join(', ')}</span>`;
+      : `<span style="background:#fdf4ff;color:#7e22ce;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🎯 ${esc(n.targetFacilities.join(', '))}</span>`;
     const attachHtml = (n.attachments||[]).length ? `
       <div class="notice-attach-row">
         ${n.attachments.map((a,i)=>`
           <div class="notice-attach-item" onclick="openNoticeAttach('${n.id}',${i})">
-            <span>${a.type&&a.type.startsWith('image/')?'🖼':'📄'}</span><span>${a.name}</span>
+            <span>${a.type&&a.type.startsWith('image/')?'🖼':'📄'}</span><span>${esc(a.name)}</span>
           </div>`).join('')}
       </div>` : '';
     return `
     <div class="notice-card${n.important?' important':''}">
       <div class="notice-card-header">
         ${isUnread?'<div class="notice-unread-mark"></div>':''}
-        <div class="notice-title" onclick="toggleNoticeBody('${n.id}')">${n.title}</div>
+        <div class="notice-title" onclick="toggleNoticeBody('${n.id}')">${esc(n.title)}</div>
         <div style="display:flex;gap:6px;flex-shrink:0;align-items:center;flex-wrap:wrap">
           ${currentUser&&currentUser.isAdmin ? tgtLabel : ''}
           ${n.important?'<span class="notice-badge-important">⭐ 중요</span>':''}
@@ -3354,7 +3454,7 @@ function renderNoticeList() {
         </div>
       </div>
       <div class="notice-meta"><span>📅 ${new Date(n.createdAt).toLocaleDateString('ko-KR')}</span></div>
-      <div class="notice-body${n.important?'':' collapsed'}" id="nbody-${n.id}">${n.content||''}</div>
+      <div class="notice-body${n.important?'':' collapsed'}" id="nbody-${n.id}">${esc(n.content||'')}</div>
       ${attachHtml}
     </div>`;
   }).join('');
@@ -3370,6 +3470,7 @@ function openNoticeAttach(noticeId, idx) {
   const n=notices.find(x=>x.id===noticeId); if(!n||!n.attachments||!n.attachments[idx]) return;
   const a=n.attachments[idx];
   if (a.type&&a.type.startsWith('image/')) {
+    lightboxRefId=null;
     document.getElementById('lightboxImg').src=a.data;
     document.getElementById('lightboxMeta').textContent=a.name;
     document.getElementById('lightboxIdx').textContent='';
@@ -3393,16 +3494,16 @@ function showNoticePopup() {
     <div style="padding:16px 20px;border-bottom:1px solid var(--border)">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
         ${n.important ? '<span class="notice-badge-important">⭐ 중요</span>' : ''}
-        <div style="font-size:14px;font-weight:700;color:var(--primary-dark)">${n.title}</div>
+        <div style="font-size:14px;font-weight:700;color:var(--primary-dark)">${esc(n.title)}</div>
         <div style="font-size:11px;color:var(--text-muted);margin-left:auto">${new Date(n.createdAt).toLocaleDateString('ko-KR')}</div>
       </div>
-      <div style="font-size:13px;color:var(--text-soft);line-height:1.8;white-space:pre-wrap">${n.content||''}</div>
+      <div style="font-size:13px;color:var(--text-soft);line-height:1.8;white-space:pre-wrap">${esc(n.content||'')}</div>
       ${(n.attachments||[]).length ? `
         <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">
           ${n.attachments.map((a,i) => `
             <div class="notice-attach-item" onclick="openNoticeAttach('${n.id}',${i})">
               <span>${a.type&&a.type.startsWith('image/') ? '🖼' : '📄'}</span>
-              <span>${a.name}</span>
+              <span>${esc(a.name)}</span>
             </div>`).join('')}
         </div>` : ''}
     </div>`).join('');
@@ -3441,7 +3542,11 @@ function suspensionKey(facility, patient, birth) {
 }
 function isPatientSuspended(facility, patient, birth) {
   const key = suspensionKey(facility, patient, birth);
-  return suspendedPatients.find(s => s.id === key) || null;
+  // 생년월일을 6자리/8자리/주민번호로 다르게 적어도 같은 환자로 인식
+  const b6 = v => { const d=(v||'').replace(/\D/g,''); return d.length===8 ? d.slice(2) : d.slice(0,6); };
+  const nm = v => (v||'').replace(/\s/g,'');
+  return suspendedPatients.find(s => s.id === key) ||
+    suspendedPatients.find(s => s.facility===facility && nm(s.patient)===nm(patient) && b6(s.birth) && b6(s.birth)===b6(birth)) || null;
 }
 function getPrevMonthStr(refDate) {
   const today = refDate || new Date();
@@ -3481,8 +3586,8 @@ async function renderSuspensionFacilityCheckboxes() {
     const checked = suspTargetFacilities===null || suspTargetFacilities.has(f);
     return `
     <label style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border:1.5px solid ${checked?'#c084fc':'var(--border)'};border-radius:8px;cursor:pointer;font-size:13px;font-weight:${checked?'700':'400'};color:${checked?'#6b21a8':'var(--text-soft)'}">
-      <input type="checkbox" class="susp-fac-cb" value="${f}" ${checked?'checked':''} style="accent-color:#7c3aed" onchange="onSuspFacChange()">
-      ${f}
+      <input type="checkbox" class="susp-fac-cb" value="${esc(f)}" ${checked?'checked':''} style="accent-color:#7c3aed" onchange="onSuspFacChange()">
+      ${esc(f)}
     </label>`;
   }).join('');
 }
@@ -3602,16 +3707,18 @@ async function doSuspensionCheck(targetMonth, force) {
   const groups = {};
   monthRefs.forEach(r=>{
     const key = suspensionKey(r.facility, r.patient, r.birth||'');
-    if (!groups[key]) groups[key] = { facility:r.facility, patient:r.patient, birth:r.birth||'', hasPaid:false };
+    if (!groups[key]) groups[key] = { facility:r.facility, patient:r.patient, birth:r.birth||'', hasPaid:false, owes:false };
     // 수납완료 여부 확인 (paymentStatus==='paid' 이거나, copaySet이 없는 오래된 의뢰는 수납완료로 간주하지 않음)
     if (r.paymentStatus==='paid') groups[key].hasPaid = true;
+    // 본인부담금 0원(무료) 건은 미수가 아님
+    if (!(r.copaySet && !r.copay)) groups[key].owes = true;
   });
 
   const ops = [];
   let suspCount = 0, releaseCount = 0;
   Object.entries(groups).forEach(([key, g])=>{
     const existing = suspendedPatients.find(s=>s.id===key);
-    if (!g.hasPaid) {
+    if (!g.hasPaid && g.owes) {
       if (!existing) {
         suspCount++;
         ops.push(db.collection(SUSPENDED_COL).doc(key).set({
@@ -3691,7 +3798,7 @@ async function loadSuspensionScheduleUI() {
       listEl.innerHTML = '<span style="color:var(--text-muted)">등록된 예약이 없습니다.</span>';
       return;
     }
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateStr();
     listEl.innerHTML = `
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr style="background:var(--surface2)">
@@ -3714,7 +3821,7 @@ async function loadSuspensionScheduleUI() {
                 }
               </td>
               <td style="padding:9px 12px">
-                ${!s.executed ? `<button class="btn-secondary btn-xs" onclick="deleteSchedule('${s.id}')">🗑 취소</button>` : ''}
+                ${!s.executed && currentUser.isSuperAdmin ? `<button class="btn-secondary btn-xs" onclick="deleteSchedule('${s.id}')">🗑 취소</button>` : ''}
               </td>
             </tr>`).join('')}
         </tbody>
@@ -3747,6 +3854,7 @@ async function saveScheduledCheck() {
 }
 
 async function deleteSchedule(id) {
+  if (!currentUser?.isSuperAdmin) { showToast('⚠️ 최고관리자(원무과)만 가능합니다.'); return; }
   try {
     await db.collection(SUSP_SCHED_COL).doc(id).delete();
     showToast('🗑 예약이 취소되었습니다.');
@@ -3775,8 +3883,8 @@ function showSuspensionPopup() {
       ${mine.map(s=>`
         <div class="susp-card">
           <div>
-            <strong>${s.patient}</strong>${s.birth?` (${s.birth})`:''}
-            <div class="susp-reason">${s.reason==='auto' ? `${s.basedOnMonth} 본인부담금 미수` : (s.note ? `관리자 지정 — ${s.note}` : '관리자 지정 중단')}</div>
+            <strong>${esc(s.patient)}</strong>${s.birth?` (${esc(s.birth)})`:''}
+            <div class="susp-reason">${s.reason==='auto' ? `${s.basedOnMonth} 본인부담금 미수` : (s.note ? `관리자 지정 — ${esc(s.note)}` : '관리자 지정 중단')}</div>
           </div>
           <span class="pay-badge unpaid">🚫 중단</span>
         </div>`).join('')}
@@ -3812,7 +3920,7 @@ function renderSuspensionBanner() {
   if (!mine.length) { banner.style.display = 'none'; return; }
   banner.style.display = '';
   listEl.innerHTML = mine.map(s=>`
-    <span class="pay-badge unpaid">🚫 ${s.patient}${s.birth?` (${s.birth})`:''}</span>
+    <span class="pay-badge unpaid">🚫 ${esc(s.patient)}${s.birth?` (${esc(s.birth)})`:''}</span>
   `).join('');
 }
 
@@ -3837,16 +3945,16 @@ function renderSuspensionMgr() {
       <tbody>
         ${sorted.map(s=>`
           <tr>
-            <td>${s.facility}</td>
-            <td>${s.patient}${s.birth?` <span style="color:var(--text-muted);font-size:11px">(${s.birth})</span>`:''}</td>
+            <td>${esc(s.facility)}</td>
+            <td>${esc(s.patient)}${s.birth?` <span style="color:var(--text-muted);font-size:11px">(${esc(s.birth)})</span>`:''}</td>
             <td>${s.reason==='auto'
               ? `<span class="susp-tag auto">🔴 자동(미수)</span>`
-              : `<span class="susp-tag manual">🟡 수동${s.note?` · ${s.note}`:''}</span>`}</td>
+              : `<span class="susp-tag manual">🟡 수동${s.note?` · ${esc(s.note)}`:''}</span>`}</td>
             <td>${s.reason==='auto' ? (s.basedOnMonth||'-') : new Date(s.createdAt).toLocaleDateString('ko-KR')}</td>
             <td>
               <button class="btn-primary"
                 style="font-size:12px;padding:5px 14px;background:#16a34a;border-color:#15803d;white-space:nowrap"
-                onclick="confirmRemoveSuspension('${s.id}','${s.patient}','${s.facility}')">
+                onclick="confirmRemoveSuspension('${escJs(s.id)}')">
                 ✅ 홀드 해제
               </button>
             </td>
@@ -3855,10 +3963,12 @@ function renderSuspensionMgr() {
     </table>`;
 }
 
-function confirmRemoveSuspension(id, patient, facility) {
+function confirmRemoveSuspension(id) {
+  const sp = suspendedPatients.find(x=>x.id===id); if(!sp) return;
+  const { patient, facility } = sp;
   showModal('✅ 홀드 해제 확인',
     `<div style="line-height:1.9">
-      <strong>${facility}</strong> · <strong>${patient}</strong> 환자의 가정간호 중단(홀드)을 해제합니다.<br>
+      <strong>${esc(facility)}</strong> · <strong>${esc(patient)}</strong> 환자의 가정간호 중단(홀드)을 해제합니다.<br>
       <span style="color:#16a34a;font-size:13px">해제 즉시 의뢰지 작성이 다시 가능해집니다.</span><br><br>
       <span style="font-size:12px;color:var(--text-muted)">※ 입금 미확인 상태에서 해제하는 경우, 별도로 수납완료 처리를 진행해 주세요.</span>
     </div>`,
@@ -3886,7 +3996,7 @@ function openAddSuspension() {
         <label>요양원</label>
         <select id="sa-facility" onchange="populateSuspensionPatientSelect()">
           <option value="">선택하세요</option>
-          ${facilities.map(f=>`<option value="${f}">${f}</option>`).join('')}
+          ${facilities.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}
         </select>
       </div>
       <div>
@@ -3913,7 +4023,7 @@ function populateSuspensionPatientSelect() {
   const sel = document.getElementById('sa-patient'); if(!sel) return;
   if (!fac) { sel.innerHTML = '<option value="">요양원을 먼저 선택하세요</option>'; return; }
 
-  let list = referrals.filter(r=>r.facility===fac);
+  let list = allReferrals().filter(r=>r.facility===fac);
   const seen = new Set(); const patients=[];
   list.forEach(r=>{
     const key=r.patient+'|'+(r.birth||'');
@@ -3924,7 +4034,7 @@ function populateSuspensionPatientSelect() {
   filtered.sort((a,b)=>a.patient.localeCompare(b.patient,'ko'));
 
   if (!filtered.length) { sel.innerHTML = `<option value="">${query?'검색 결과 없음':'환자 없음'}</option>`; return; }
-  sel.innerHTML = filtered.map(p=>`<option value="${p.patient}|||${p.birth}">${p.patient}${p.birth?' ('+p.birth+')':''}</option>`).join('');
+  sel.innerHTML = filtered.map(p=>`<option value="${esc(p.patient)}|||${esc(p.birth)}">${esc(p.patient)}${p.birth?' ('+esc(p.birth)+')':''}</option>`).join('');
 }
 async function doAddSuspension() {
   const facility = document.getElementById('sa-facility')?.value;
@@ -3950,11 +4060,11 @@ function renderNoticeMgrList() {
   box.innerHTML=notices.map(n=>`
     <div class="notice-card${n.important?' important':''}">
       <div class="notice-card-header">
-        <div class="notice-title">${n.title}</div>
+        <div class="notice-title">${esc(n.title)}</div>
         <div style="display:flex;gap:6px;flex-shrink:0">
           ${(!n.targetFacilities||n.targetFacilities.length===0)
             ? '<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🏥 전체</span>'
-            : `<span style="background:#fdf4ff;color:#7e22ce;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🎯 ${n.targetFacilities.join(', ')}</span>`}
+            : `<span style="background:#fdf4ff;color:#7e22ce;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🎯 ${esc(n.targetFacilities.join(', '))}</span>`}
           ${n.important?'<span class="notice-badge-important">⭐ 중요</span>':''}
           ${n.showPopup!==false?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600">📌 팝업</span>':''}
           ${currentUser.isSuperAdmin?`<button class="btn-secondary btn-xs" onclick="editNotice('${n.id}')">✏️</button>`:''}
@@ -3962,7 +4072,7 @@ function renderNoticeMgrList() {
         </div>
       </div>
       <div class="notice-meta"><span>📅 ${new Date(n.createdAt).toLocaleDateString('ko-KR')}</span><span>📎 첨부 ${(n.attachments||[]).length}개</span></div>
-      <div class="notice-body collapsed">${n.content||''}</div>
+      <div class="notice-body collapsed">${esc(n.content||'')}</div>
     </div>`).join('');
 }
 
@@ -3983,7 +4093,7 @@ function renderNoticeFilePreview() {
   const box=document.getElementById('ne-file-preview'); if(!box) return;
   box.innerHTML=noticeEditorFiles.map((f,i)=>`
     <div style="display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:12px">
-      <span>${f.type&&f.type.startsWith('image/')?'🖼':'📄'}</span><span>${f.name}</span>
+      <span>${f.type&&f.type.startsWith('image/')?'🖼':'📄'}</span><span>${esc(f.name)}</span>
       <button onclick="removeNoticeFile(${i})" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:14px;line-height:1;padding:0 2px">✕</button>
     </div>`).join('');
 }
@@ -4000,11 +4110,11 @@ function toggleFacilitySelector() {
 
 function populateNoticeEditorFacilities() {
   const box = document.getElementById('ne-facility-checkboxes'); if (!box) return;
-  const facilities = accounts.map(a => a.facility);
+  const facilities = getAllFacilities();
   box.innerHTML = facilities.map(f => `
     <label style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:#fff;border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:12px">
-      <input type="checkbox" class="ne-fac-cb" value="${f}" style="accent-color:var(--primary)" onchange="updateTargetPreview()">
-      ${f}
+      <input type="checkbox" class="ne-fac-cb" value="${esc(f)}" style="accent-color:var(--primary)" onchange="updateTargetPreview()">
+      ${esc(f)}
     </label>`).join('');
 }
 
@@ -4113,7 +4223,7 @@ function confirmDeleteNotice(id) {
     showModal('삭제 불가', '⚠️ 공지 삭제는 최고관리자(원무과)만 처리할 수 있습니다.', [{ label:'확인', cls:'btn-secondary', action:closeModal }]);
     return;
   }
-  showModal('공지 삭제',`'${n.title}' 공지를 삭제하시겠습니까?`,[
+  showModal('공지 삭제',`'${esc(n.title)}' 공지를 삭제하시겠습니까?`,[
     { label:'취소', cls:'btn-secondary', action:closeModal },
     { label:'삭제', cls:'btn-danger', action:async()=>{
       await db.collection(NOTICES_COL).doc(id).delete();
@@ -4138,7 +4248,7 @@ async function initCopayTab() {
   if (currentUser.isAdmin) {
     facField.style.display = '';
     const facilities = getAllFacilities();
-    facSel.innerHTML = `<option value="">전체 요양원</option>` + facilities.map(f=>`<option value="${f}">${f}</option>`).join('');
+    facSel.innerHTML = `<option value="">전체 요양원</option>` + facilities.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
   } else {
     facField.style.display = 'none';
   }
@@ -4216,7 +4326,7 @@ function populateCopayPatientSelect() {
     sel.innerHTML = `<option value="">${query?'검색 결과 없음':'환자 없음'}</option>`;
     return;
   }
-  sel.innerHTML = filtered.map(p=>`<option value="${p.patient}|||${p.birth}|||${p.facility}">${p.patient}${p.birth?' ('+p.birth+')':''}${currentUser.isAdmin&&!fac?' - '+p.facility:''}</option>`).join('');
+  sel.innerHTML = filtered.map(p=>`<option value="${esc(p.patient)}|||${esc(p.birth)}|||${esc(p.facility)}">${esc(p.patient)}${p.birth?' ('+esc(p.birth)+')':''}${currentUser.isAdmin&&!fac?' - '+esc(p.facility):''}</option>`).join('');
 }
 
 // 기간 빠른 설정
@@ -4308,11 +4418,11 @@ function renderPatientReceipt(patient, birth, facility, list, from, to) {
 
   const rows = list.map(r => `
     <tr>
-      <td style="white-space:nowrap">${r.visitDate}</td>
-      <td>${shortTreatment(r)}${r.memo?`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${r.memo}</div>`:''}</td>
+      <td style="white-space:nowrap">${esc(r.visitDate)}</td>
+      <td>${esc(shortTreatment(r))}${r.memo?`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${esc(r.memo)}</div>`:''}</td>
       <td class="amt-col">${(r.copay||0).toLocaleString('ko-KR')}원</td>
       <td style="white-space:nowrap;text-align:center">${r.paymentStatus==='paid'?'<span class="pay-badge paid">🔵 수납완료'+(r.paymentDate?'<br>'+r.paymentDate:'')+'</span>':'<span class="pay-badge unpaid">🔴 미수</span>'}</td>
-    </tr>`).join('') || `<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:24px">해당 기간 내 처리완료 내역이 없습니다.</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">해당 기간 내 처리완료 내역이 없습니다.</td></tr>`;
 
   document.getElementById('copayResult').innerHTML = `
     <div class="receipt-box" id="receiptPrintArea">
@@ -4322,8 +4432,8 @@ function renderPatientReceipt(patient, birth, facility, list, from, to) {
       </div>
       ${bizInfoHtml()}
       <div class="receipt-info">
-        <div><strong>환자명:</strong> ${patient}${birth?` (${birth})`:''}</div>
-        <div><strong>요양원:</strong> ${facility}</div>
+        <div><strong>환자명:</strong> ${esc(patient)}${birth?` (${esc(birth)})`:''}</div>
+        <div><strong>요양원:</strong> ${esc(facility)}</div>
         <div><strong>조회기간:</strong> ${periodLabel}</div>
       </div>
       <div class="receipt-total">
@@ -4359,15 +4469,15 @@ function renderFacilityReport(facility, list, from, to) {
     const subtotal = g.items.reduce((s,r)=>s+(r.copay||0),0);
     const rows = g.items.map(r=>`
       <tr>
-        <td style="white-space:nowrap">${r.visitDate}</td>
-        <td>${shortTreatment(r)}</td>
+        <td style="white-space:nowrap">${esc(r.visitDate)}</td>
+        <td>${esc(shortTreatment(r))}</td>
         <td class="amt-col">${(r.copay||0).toLocaleString('ko-KR')}원</td>
         <td style="white-space:nowrap;text-align:center">${r.paymentStatus==='paid'?'<span class="pay-badge paid">🔵 수납완료'+(r.paymentDate?'<br>'+r.paymentDate:'')+'</span>':'<span class="pay-badge unpaid">🔴 미수</span>'}</td>
       </tr>`).join('');
     return `
     <div class="facrep-patient-group">
       <div class="facrep-patient-header">
-        <span>👤 ${g.patient}${g.birth?` (${g.birth})`:''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">· ${g.items.length}건</span></span>
+        <span>👤 ${esc(g.patient)}${g.birth?` (${esc(g.birth)})`:''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">· ${g.items.length}건</span></span>
         <span class="facrep-patient-sub">${subtotal.toLocaleString('ko-KR')}원</span>
       </div>
       <table class="receipt-table">
@@ -4381,7 +4491,7 @@ function renderFacilityReport(facility, list, from, to) {
     <div id="receiptPrintArea">
       <div class="receipt-box" style="margin-bottom:18px">
         <div class="receipt-header">
-          <h2>${facility} 본인부담금 현황</h2>
+          <h2>${esc(facility)} 본인부담금 현황</h2>
           <div class="sub">FACILITY CO-PAYMENT REPORT</div>
         </div>
         <div class="receipt-info" style="justify-content:center">
@@ -4391,7 +4501,7 @@ function renderFacilityReport(facility, list, from, to) {
       ${groupsHtml}
       ${sortedKeys.length ? `
       <div class="facrep-grand-total">
-        <div class="lbl">${facility} 전체 본인부담금 합계</div>
+        <div class="lbl">${esc(facility)} 전체 본인부담금 합계</div>
         <div class="amt">${grandTotal.toLocaleString('ko-KR')}원</div>
       </div>` : ''}
       <div class="receipt-footer" style="text-align:center;margin-top:10px">발행일시: ${new Date().toLocaleString('ko-KR')} · ${(bizInfo.orgname||'')+(bizInfo.orgname?' ':'')}가정간호 의뢰 관리 시스템</div>
@@ -4421,14 +4531,15 @@ function renderFacilityReportAll(list, from, to) {
       const subtotal = g.items.reduce((s,r)=>s+(r.copay||0),0);
       const rows = g.items.map(r=>`
         <tr>
-          <td style="white-space:nowrap">${r.visitDate}</td>
-          <td>${shortTreatment(r)}</td>
+          <td style="white-space:nowrap">${esc(r.visitDate)}</td>
+          <td>${esc(shortTreatment(r))}</td>
           <td class="amt-col">${(r.copay||0).toLocaleString('ko-KR')}원</td>
+          <td style="white-space:nowrap;text-align:center">${r.paymentStatus==='paid'?'<span class="pay-badge paid">🔵 수납완료'+(r.paymentDate?'<br>'+esc(r.paymentDate):'')+'</span>':'<span class="pay-badge unpaid">🔴 미수</span>'}</td>
         </tr>`).join('');
       return `
       <div class="facrep-patient-group">
         <div class="facrep-patient-header">
-          <span>👤 ${g.patient}${g.birth?` (${g.birth})`:''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">· ${g.items.length}건</span></span>
+          <span>👤 ${esc(g.patient)}${g.birth?` (${esc(g.birth)})`:''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">· ${g.items.length}건</span></span>
           <span class="facrep-patient-sub">${subtotal.toLocaleString('ko-KR')}원</span>
         </div>
         <table class="receipt-table">
@@ -4441,7 +4552,7 @@ function renderFacilityReportAll(list, from, to) {
     return `
     <div style="margin-bottom:24px">
       <div style="background:var(--primary-dark);color:#fff;padding:10px 16px;border-radius:var(--radius-sm) var(--radius-sm) 0 0;font-weight:700;font-size:14px;display:flex;justify-content:space-between">
-        <span>🏥 ${fac} <span style="font-size:11px;opacity:.8;font-weight:400">· 환자 ${sortedKeys.length}명 · ${facList.length}건</span></span>
+        <span>🏥 ${esc(fac)} <span style="font-size:11px;opacity:.8;font-weight:400">· 환자 ${sortedKeys.length}명 · ${facList.length}건</span></span>
         <span style="font-family:'IBM Plex Mono',monospace">${facTotal.toLocaleString('ko-KR')}원</span>
       </div>
       <div style="border:1.5px solid var(--border);border-top:none;border-radius:0 0 var(--radius-sm) var(--radius-sm);padding:14px;background:#fafafa">
@@ -4508,6 +4619,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:#fff;color:#111;padding:24
 </style></head><body>${printArea.innerHTML}</body></html>`;
 
   const pw = window.open('','_blank','width=850,height=1000');
+  if (!pw) { showToast('⚠️ 팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용해 주세요.'); return; }
   pw.document.write(html); pw.document.close();
   pw.onload = function(){ pw.print(); };
 }
@@ -4515,7 +4627,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:#fff;color:#111;padding:24
 // ── 엑셀 출력 ──
 function exportCopayExcel() {
   if (!copayLastResult) { showToast('⚠️ 먼저 조회해 주세요.'); return; }
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateStr();
   const wb = XLSX.utils.book_new();
 
   if (copayLastResult.mode === 'patient') {
@@ -4526,9 +4638,9 @@ function exportCopayExcel() {
       '처치 및 처방 내역': r.referrals.join(', ')||'-',
       '메모': r.memo||'',
       '본인부담금(원)': r.copay||0,
-      '수납상태': r.paymentStatus==='paid' ? `수납완료(${r.paymentDate||''})` : '미수',
+      '수납상태': r.paymentStatus==='paid' ? `수납완료(${esc(r.paymentDate||'')})` : '미수',
     }));
-    rows.unshift({ '방문일자':'환자명', '처치 및 처방 내역': patient+(birth?` (${birth})`:''), '메모':'요양원', '본인부담금(원)': facility });
+    rows.unshift({ '방문일자':'환자명', '처치 및 처방 내역': patient+(birth?` (${esc(birth)})`:''), '메모':'요양원', '본인부담금(원)': facility });
     rows.unshift({ '방문일자':'조회기간', '처치 및 처방 내역': (from||to)?`${from||'처음'} ~ ${to||'현재'}`:'전체', '메모':'', '본인부담금(원)':'' });
     rows.push({ '방문일자':'', '처치 및 처방 내역':'', '메모':'【합계】', '본인부담금(원)': total });
     const ws = XLSX.utils.json_to_sheet(rows, { skipHeader:false });
@@ -4558,7 +4670,7 @@ function exportCopayExcel() {
           '방문일자': r.visitDate,
           '처치 및 처방 내역': r.referrals.join(', ')||'-',
           '본인부담금(원)': r.copay||0,
-      '수납상태': r.paymentStatus==='paid' ? `수납완료(${r.paymentDate||''})` : '미수',
+      '수납상태': r.paymentStatus==='paid' ? `수납완료(${esc(r.paymentDate||'')})` : '미수',
         });
       });
       rows.push({ '환자명':'', '생년월일':'', '방문일자':'', '처치 및 처방 내역':`▶ ${g.patient} 소계`, '본인부담금(원)':subtotal });
@@ -4596,7 +4708,7 @@ function exportCopayExcel() {
             '방문일자': r.visitDate,
             '처치 및 처방 내역': r.referrals.join(', ')||'-',
             '본인부담금(원)': r.copay||0,
-      '수납상태': r.paymentStatus==='paid' ? `수납완료(${r.paymentDate||''})` : '미수',
+      '수납상태': r.paymentStatus==='paid' ? `수납완료(${esc(r.paymentDate||'')})` : '미수',
           });
         });
         rows.push({ '요양원':'', '환자명':'', '생년월일':'', '방문일자':'', '처치 및 처방 내역':`▶ ${g.patient} 소계`, '본인부담금(원)':subtotal });
@@ -4640,16 +4752,16 @@ function renderRefItemList() {
         <button onclick="moveRefItem(${i},1)" ${i===refMgrList.length-1?'disabled':''} title="아래로"
           style="background:${i===refMgrList.length-1?'var(--surface2)':'var(--primary)'};color:${i===refMgrList.length-1?'var(--text-muted)':'#fff'};border:none;border-radius:3px;width:22px;height:18px;cursor:${i===refMgrList.length-1?'default':'pointer'};font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center">▼</button>
       </div>
-      <span class="ref-item-text" id="ref-text-${i}">${item}</span>
-      <input class="ref-item-edit-input" id="ref-edit-${i}" value="${item.replace(/"/g,'&quot;')}"
+      <span class="ref-item-text" id="ref-text-${i}">${esc(item)}</span>
+      <input class="ref-item-edit-input" id="ref-edit-${i}" value="${esc(item)}"
         style="display:none;flex:1;padding:6px 10px;border:1.5px solid var(--primary-light);border-radius:6px;font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none"
         onblur="finishEditRef(${i})"
         onkeydown="if(event.key==='Enter')finishEditRef(${i});else if(event.key==='Escape')cancelEditRef(${i})">
       <div style="margin-left:auto;display:flex;gap:4px;flex-shrink:0">
         <button onclick="startEditRef(${i})"
           style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:12px;color:var(--text-soft);padding:3px 10px;font-family:'Noto Sans KR',sans-serif">✏️ 수정</button>
-        <button onclick="deleteRefItem(${i})"
-          style="background:none;border:1px solid #fecaca;border-radius:4px;cursor:pointer;font-size:12px;color:var(--red);padding:3px 10px;font-family:'Noto Sans KR',sans-serif">✕ 삭제</button>
+        ${currentUser?.isSuperAdmin ? `<button onclick="deleteRefItem(${i})"
+          style="background:none;border:1px solid #fecaca;border-radius:4px;cursor:pointer;font-size:12px;color:var(--red);padding:3px 10px;font-family:'Noto Sans KR',sans-serif">✕ 삭제</button>` : ''}
       </div>
     </div>`).join('');
 }
@@ -4673,7 +4785,7 @@ function renderRefPreview() {
     ${refMgrList.map(item=>`
       <div style="display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;background:var(--surface2);font-size:12px;color:var(--text)">
         <input type="checkbox" style="accent-color:var(--primary);flex-shrink:0" disabled>
-        <span>${item}</span>
+        <span>${esc(item)}</span>
       </div>`).join('')}
   </div>
   <div style="margin-top:10px;font-size:11px;color:var(--text-muted)">${refMgrList.length}개 항목</div>`;
@@ -4693,10 +4805,12 @@ function finishEditRef(i) {
   renderRefPreview();
 }
 function cancelEditRef(i) {
+  document.getElementById(`ref-edit-${i}`).value = refMgrList[i]; // Esc 후 blur로 저장되는 것 방지
   document.getElementById(`ref-edit-${i}`).style.display = 'none';
   document.getElementById(`ref-text-${i}`).style.display = '';
 }
 function deleteRefItem(i) {
+  if (!currentUser?.isSuperAdmin) { showToast('⚠️ 항목 삭제는 최고관리자(원무과)만 가능합니다.'); return; }
   refMgrList.splice(i, 1);
   renderRefItemList();
   renderRefPreview();
@@ -4726,6 +4840,7 @@ async function saveRefList() {
   }
 }
 async function resetRefListToDefault() {
+  if (!currentUser?.isSuperAdmin) { showToast('⚠️ 초기화는 최고관리자(원무과)만 가능합니다.'); return; }
   showModal('기본값으로 초기화', '의뢰항목 목록을 기본값으로 초기화하시겠습니까?\n현재 수정 중인 내용이 모두 사라집니다.', [
     { label:'취소', cls:'btn-secondary', action:closeModal },
     { label:'초기화', cls:'btn-danger', action:async()=>{
@@ -4738,7 +4853,7 @@ async function resetRefListToDefault() {
 }
 
 // ── Open refmgr tab ──
-function showTab(tab) {
+function showTab(tab, forEdit) {
   ['list','form','detail','admin','noticemgr','notice','copay','suspension','refmgr','accounts','settings','guide'].forEach(t => {
     const el = document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1));
     if (el) el.style.display = 'none';
@@ -4748,7 +4863,8 @@ function showTab(tab) {
   if (panel) panel.style.display = '';
   const btn = document.getElementById('tab-'+tab);
   if (btn) btn.classList.add('active');
-  if (tab === 'form' && !editingId) resetForm();
+  // 메뉴에서 '새 의뢰 작성'을 누르면 항상 새 의뢰 — 수정하다 만 의뢰에 다른 환자를 덮어쓰는 것을 방지
+  if (tab === 'form' && !forEdit) resetForm();
   if (tab === 'form') renderRefGrid();
   if (tab === 'admin') {
     renderAdminStats(); // 현황판 항상 표시
@@ -4774,6 +4890,7 @@ function showTab(tab) {
     loadSuspensionScheduleUI();
     renderSuspensionFacilityCheckboxes();
   }
+  if (tab === 'accounts') document.getElementById('adminPwSection').style.display = currentUser?.isSuperAdmin ? '' : 'none';
   if (tab === 'settings') {
     populateBusinessConfigForm();
     const superSec = document.getElementById('superadminPwSection');
