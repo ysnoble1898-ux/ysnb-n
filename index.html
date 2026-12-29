@@ -368,15 +368,147 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 .print-area{display:none}
 @media print{body *{visibility:hidden}.print-area,.print-area *{visibility:visible}.print-area{position:absolute;top:0;left:0;width:100%}}
 @media(max-width:640px){.form-grid{grid-template-columns:1fr}.form-group.span2{grid-column:span 1}.vitals-grid{grid-template-columns:repeat(2,1fr)}.cards-grid{grid-template-columns:1fr}.login-card{width:90%;padding:32px 24px}.config-grid{grid-template-columns:1fr}.config-field.span2{grid-column:span 1}}
+
+/* ═══════════ THEME — Tabler(MIT, https://tabler.io) 스타일 기반 ═══════════ */
+:root{--primary:#0f7b5f;--primary-light:#0f7b5f;--primary-dark:#262b2a;--accent:#c2410c;--bg:#f6f7f7;--surface2:#f8f9f9;
+ --border:#dfe3e2;--text:#262b2a;--text-soft:#47504e;--text-muted:#66706e;--red:#c92a2a;--green:#1f7a3a;
+ --shadow:0 1px 2px rgba(20,30,28,.06);--shadow-md:0 4px 12px rgba(20,30,28,.10);--radius:8px;--radius-sm:6px;--tint:#e8f3ef;--side:248px}
+body{font-size:15px;-webkit-text-size-adjust:100%}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(15,123,95,.3)!important;outline-offset:1px}
+/* login */
+#loginScreen{background:var(--bg)}#loginScreen::before{display:none}
+.login-card{border-radius:12px;border:1px solid var(--border);box-shadow:var(--shadow-md);padding:40px 36px}
+.login-logo .li{background:var(--primary);color:#fff;border-radius:12px}.login-logo .li .ic{width:34px;height:34px}
+.login-logo h1{font-size:20px;color:var(--text)}.login-logo p{display:none}
+.lf label{font-size:15px;letter-spacing:0;color:var(--text)}.lf input{font-size:17px;border-width:1px;padding:13px 14px}
+.login-btn{background:var(--primary);font-size:17px;min-height:52px}.login-btn:hover{transform:none;box-shadow:none;background:#0c664f}.login-error{font-size:14px}
+/* shell */
+.topbar{background:#fff;color:var(--text);border-bottom:1px solid var(--border);box-shadow:none;padding:0 20px}
+.topbar-brand{font-size:16px}.topbar-brand .ic{color:var(--primary);width:24px;height:24px}
+.user-badge{background:var(--tint);color:#0a5a45;font-size:14px;font-weight:600}.admin-badge{background:#fdeee4;color:#8f3408}.superadmin-badge{background:#efe9fb;color:#51309a;box-shadow:none}
+.logout-btn{background:#fff;color:var(--text-soft);border-color:var(--border);font-size:14px;display:flex;align-items:center;gap:6px;min-height:38px}.logout-btn:hover{background:var(--surface2)}
+.tabnav-btn{font-size:15px;color:var(--text-soft);border:0;margin:0;border-radius:var(--radius-sm)}
+.tabnav-btn.active{color:#0a5a45;background:var(--tint);font-weight:700}
+.tab-count{background:#e4e8e7;color:var(--text-soft);font-size:12px;font-family:inherit}.tabnav-btn.active .tab-count{background:var(--primary);color:#fff}
+.notice-unread-dot{font-size:12px;font-family:inherit}
+.nav-group{font-size:13px;font-weight:600;color:var(--text-muted);padding:18px 12px 6px}
+.nav-admin,.nav-more,.nav-guide-m,.nav-backdrop{display:none}
+.is-admin .nav-admin{display:block}
+@media(min-width:992px){
+ .tabnav{position:fixed;top:56px;left:0;bottom:0;width:var(--side);display:block;padding:14px 12px;border-right:1px solid var(--border);border-bottom:0;overflow-y:auto}
+ .tabnav-btn{width:100%;padding:11px 12px;gap:10px;margin-bottom:2px}.tabnav-btn:hover{background:var(--surface2)}.tabnav-btn.active:hover{background:var(--tint)}
+ .tab-count,.notice-unread-dot{margin-left:auto}
+ .main{margin:0 0 0 var(--side);max-width:1440px;padding:28px 32px}
+}
+@media(max-width:991px){
+ .topbar{padding:0 14px}.topbar-brand{min-width:0}.topbar-brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar-user{flex-shrink:0;gap:8px}.logout-btn span{display:none}.logout-btn{padding:6px 10px}
+ .main{padding:18px 14px calc(96px + env(safe-area-inset-bottom))}
+ .tabnav{position:fixed;left:0;right:0;bottom:0;z-index:200;padding:0;overflow:visible;border:0;display:block}
+ .nav-main{display:flex;background:#fff;border-top:1px solid var(--border);padding:4px 4px calc(4px + env(safe-area-inset-bottom));position:relative;z-index:2}
+ .nav-main .tabnav-btn{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:8px 2px;min-height:60px;font-size:13px;position:relative;letter-spacing:-.3px}
+ .nav-main .ic{width:25px;height:25px}.nav-main .tab-count{display:none}.nav-main .notice-unread-dot{position:absolute;top:3px;left:55%;margin:0}
+ .is-admin .nav-more{display:flex}.is-admin #tab-guide{display:none}
+ .is-admin .nav-admin{display:none}
+ .is-admin.nav-open .nav-admin{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:absolute;bottom:100%;left:0;right:0;background:#fff;border-top:1px solid var(--border);border-radius:14px 14px 0 0;padding:16px 14px;z-index:1}
+ .nav-group{display:none}.nav-admin .tabnav-btn{min-height:52px;padding:10px 12px;background:var(--surface2)}.nav-admin .tabnav-btn.active{background:var(--tint)}.nav-guide-m{display:flex}
+ .nav-open .nav-backdrop{display:block;position:fixed;inset:0;background:rgba(20,30,28,.45);z-index:150}
+ #toast{bottom:calc(150px + env(safe-area-inset-bottom));left:14px;right:14px;max-width:none}
+}
+/* common */
+.page-title{font-size:24px;color:var(--text)}.page-title small{font-size:15px}
+.btn-primary,.btn-secondary,.btn-excel,.btn-danger{font-size:15px;min-height:44px;border-radius:var(--radius-sm);justify-content:center;align-items:center;display:inline-flex;gap:6px}
+.btn-primary{background:var(--primary)}.btn-primary:hover{background:#0c664f;transform:none;box-shadow:none}
+.btn-secondary,.btn-excel{background:#fff;color:var(--text);border:1px solid var(--border);font-weight:600}.btn-secondary:hover,.btn-excel:hover{background:var(--surface2);border-color:#c3cac8;transform:none}
+.btn-excel .ic{color:var(--green)}.btn-danger{background:#fff;border-width:1px}
+.btn-xs{min-height:36px;font-size:14px;padding:5px 12px;border-radius:var(--radius-sm)}
+.date-filter-bar,.ref-card,.form-section,.detail-section,.stat-card,.admin-table-wrap,.acct-card,.config-panel,.copay-toolbar,.notice-card,.notice-editor,.receipt-box{border-width:1px;box-shadow:var(--shadow)}
+.date-filter-bar{align-items:flex-end}
+.date-filter-bar label{color:var(--text-soft)!important}
+.date-filter-bar input[type="date"],.filter-bar input,.filter-bar select,.copay-toolbar select,.copay-toolbar input,.form-group input,.form-group textarea,.form-group select,.checkbox-other input[type="text"],.modal-form input,.modal-form select,.config-field input,.ref-add-input,.notice-editor input[type="text"],.notice-editor textarea{border:1px solid #cbd2d0!important;font-size:16px!important;min-height:44px;font-family:'Noto Sans KR',sans-serif}
+.qbtn{border-width:1px;border-radius:var(--radius-sm);font-size:14px;min-height:44px;padding:6px 14px}
+.qbtn:hover{background:var(--surface2);color:var(--text);border-color:#c3cac8}.qbtn.active,.qbtn.active:hover{background:var(--tint);border-color:var(--primary);color:#0a5a45;font-weight:700}
+/* cards */
+.ref-card{border-top:3px solid #d99a00}.ref-card.is-done{border-top-color:#2f9e5b}.ref-card:hover{transform:none;border-color:var(--border);border-top-color:#d99a00}.ref-card.is-done:hover{border-top-color:#2f9e5b}
+.card-header{background:none;color:var(--text-soft);padding:12px 16px 0}.card-facility,.card-date{font-size:14px;opacity:1;font-family:inherit}
+.card-body{padding:6px 16px 12px}.card-patient{font-size:20px;color:var(--text);margin:0}.card-room{font-size:14px;font-family:inherit}
+.tag{font-size:13px;font-weight:500;padding:3px 8px}.tag-diag{background:#eaf1f9;color:#1f4f82}.tag-ref{background:#eef1f0;color:var(--text-soft)}.tag-warn{background:#eef1f0;color:var(--text-soft)}
+.card-symptoms{font-size:14px}.card-footer{padding:10px 16px;border-top-color:var(--border);flex-wrap:wrap;gap:6px}.card-footer>span:first-child{flex-wrap:wrap}
+.status-badge,.pay-badge,.copay-badge,.img-count-badge,.config-status{font-size:13px;border-radius:5px;padding:4px 9px}
+.status-new{background:#fff3cd;color:#6b4a00}.status-done{background:#dff3e5;color:#17602d}.copay-badge{background:#eef1f0;color:var(--text)}
+.stat-label,.stat-sub{font-size:14px;letter-spacing:0}.stat-value{font-family:inherit;color:var(--text);font-size:28px;line-height:1.3}
+/* form */
+.form-section-header,.detail-section-header{background:none;font-size:17px;color:var(--text);padding:15px 20px;border-bottom-width:1px}
+.form-container,.detail-container{max-width:860px;margin:0}
+.form-group label{font-size:15px;color:var(--text)}.form-hint{font-size:13px}
+.form-group input[readonly]{background:#eef1f0!important;color:var(--text-soft)}
+.checkbox-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.checkbox-item{border:1px solid var(--border);min-height:46px;padding:8px 12px;border-radius:var(--radius-sm)}
+.checkbox-item span{font-size:15px;overflow-wrap:anywhere;min-width:0}.checkbox-item input[type="checkbox"]{width:20px;height:20px}
+.checkbox-item:has(input:checked){background:var(--tint);border-color:var(--primary)}.checkbox-item:has(input:checked) span{font-weight:600}
+.vital-box{background:#fff;border-width:1px}.vital-box label{font-size:13px;letter-spacing:0;text-transform:none;color:var(--text-soft)}.vital-box input{font-size:18px;font-family:inherit;color:var(--text);min-height:34px}
+.form-actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:12px 0;z-index:20}.form-actions .btn-primary{min-width:180px;font-size:17px;min-height:50px}
+/* detail & tables */
+.detail-back{font-size:15px;min-height:40px}.detail-label{font-size:15px;font-weight:500}.detail-value{font-size:16px;min-width:0;overflow-wrap:anywhere}
+.admin-table{font-size:15px}.admin-table th{font-size:14px;letter-spacing:0}.admin-table td{white-space:nowrap}
+.receipt-table th{font-size:13px}.receipt-table td{font-size:14px}.receipt-info{font-size:14px}
+.susp-table td,.susp-table th{font-size:14px!important}
+.stat-value,.copay-display,.facrep-patient-sub,.facrep-grand-total .amt,.receipt-total .amt,.receipt-table .amt-col,.acct-row-val,#copayCnt,#copayTotal{font-family:'Noto Sans KR',sans-serif!important;font-variant-numeric:tabular-nums}
+.acct-card-header,.receipt-header,.ref-cat-header{background:none;color:var(--text);border-bottom:1px solid var(--border)}.acct-name{font-size:17px}.acct-row{font-size:15px}
+.config-header,.main div[style*="linear-gradient"]{background:#fff!important;color:var(--text)!important;border-bottom:1px solid var(--border)}
+.main button[style*="linear-gradient"]{background:var(--primary)!important}
+.copay-section,.facrep-grand-total,.receipt-total{background:#f3faf5}.copay-section,.facrep-grand-total{border:1px solid #bfe0ca}.copay-label{font-size:15px;letter-spacing:0;text-transform:none}
+.copay-input{font-size:18px;min-height:44px;font-family:inherit}
+.copay-mode-btn{min-height:44px;font-size:15px;border-width:1px}.copay-toolbar label,.config-field label,.modal-form label{font-size:14px;letter-spacing:0;text-transform:none}
+.config-hint,.img-empty{font-size:14px}.img-upload-text{font-size:15px}.img-upload-hint{font-size:13px}
+.notice-title{font-size:17px!important}.notice-body{font-size:15px!important}.notice-meta{font-size:13px!important}
+.modal-title{font-size:19px;color:var(--text)}.modal-body{font-size:16px}#toast{background:#262b2a;font-size:15px}
+.modal-box{max-height:90vh;overflow-y:auto}
+@media(max-width:640px){
+ .page-title{font-size:22px}.page-header>div:last-child:not(.page-title){width:100%}.page-header .btn-primary,.page-header .btn-excel{flex:1}
+ .quick-btns{width:100%;gap:5px}.quick-btns .qbtn{flex:1;padding:6px 2px}.date-filter-bar{padding:14px}.date-filter-bar>div:first-child{width:100%}.date-filter-bar input[type="date"]{flex:1;min-width:0;padding:7px 6px;font-size:15px!important}
+ .filter-bar input{min-width:0;flex:1 1 100%}.filter-bar select{flex:1}
+ .form-actions{bottom:calc(68px + env(safe-area-inset-bottom))}.form-actions .btn-primary{flex:1;min-width:0}
+ .detail-row{padding:11px 16px;gap:10px}.detail-label{min-width:96px}.form-section-header,.detail-section-header{padding:14px 16px}.form-grid,.checkbox-grid{padding:14px 16px}
+ .checkbox-grid{grid-template-columns:1fr 1fr}.checkbox-item{padding:8px 9px}.checkbox-other{padding:0 16px 14px}
+ .detail-actions>div{justify-content:stretch!important}.detail-actions>div>button{flex:1}
+ .config-grid{grid-template-columns:1fr}.copay-toolbar .cfield{width:100%}
+}
+.config-hint strong{display:inline;margin:0}
+.page-header .btn-primary,.page-header .btn-excel,.page-header .btn-secondary{white-space:nowrap}
+.main div[style*="#fdf4ff"],.main div[style*="background:#eff6ff"],.main div[style*="background:#f0fdf4"],.config-hint{background:var(--surface2)!important;border-color:var(--border)!important;color:var(--text-soft)!important}
+#tabSuspension div[style*="#fdf4ff"] *:not(button),#tabSuspension div[style*="#eff6ff"] *:not(button),#tabSuspension div[style*="#f0fdf4"] *:not(button){color:var(--text-soft)!important}
+#superadminPwSection{border-color:var(--border)!important}.main input[type="password"],.main input[type="month"]{font-size:16px!important;min-height:44px}
+@media(max-width:991px){.is-admin.on-admin-tab .nav-more{color:#0a5a45;background:var(--tint);font-weight:700}}
+@media(max-width:640px){
+ .page-header>button{width:100%}
+ .copay-toolbar .cfield>div{flex-wrap:nowrap;width:100%}.copay-toolbar input[type="date"]{flex:1;min-width:0;width:0;padding:7px 6px;font-size:15px!important}
+ #copayPatientSearch,#copayPatientSelect{width:100%!important}.copay-mode-btns{width:100%}.copay-mode-btn{flex:1;padding:9px 6px}
+ .date-filter-bar>.btn-primary{width:100%}
+}
+@media(max-width:640px){.receipt-table th{width:auto!important;white-space:nowrap}.receipt-table th,.receipt-table td{padding:9px 6px;font-size:13px;overflow-wrap:anywhere}.receipt-table .pay-badge{padding:3px 5px;font-size:12px;gap:2px}.main #receiptPrintArea div[style*="padding:14px"]{padding:8px!important}}
+
+/* ── 화이트 스킨 ── */
+:root{--bg:#fff;--surface2:#fafbfc}
+.topbar,.tabnav,#loginScreen{background:#fff}.user-badge{border:1px solid transparent}
+.date-filter-bar,.form-section,.detail-section,.stat-card,.admin-table-wrap,.acct-card,.config-panel,.copay-toolbar,.notice-card,.notice-editor{background:#fff}
+.main button[style*="var(--primary)"]{color:#fff}
+.main div[style*="background:var(--primary-dark)"]{background:var(--tint)!important;color:var(--text)!important}
+.btn-primary:hover,.login-btn:hover{background:var(--hover)}.user-badge:not(.admin-badge):not(.superadmin-badge),.tabnav-btn.active,.qbtn.active,.qbtn.active:hover,.is-admin.on-admin-tab .nav-more{color:var(--on-tint)}
+/* Flowbite 스타일: 흰색 + 밝은 파랑 */
+:root{--primary:#1c64f2;--primary-light:#1c64f2;--hover:#1a56db;--tint:#ebf5ff;--on-tint:#1a56db;--border:#e5e7eb;--text:#111928;--text-soft:#4b5563;--text-muted:#6b7280;--radius:10px;--radius-sm:8px;--shadow:0 1px 3px rgba(17,25,40,.08)}
+.tag-diag{background:#ebf5ff;color:#1e429f}
 </style>
 </head>
 <body>
 
+<!-- Icons: Tabler Icons (MIT License, Copyright (c) Paweł Kuna) https://tabler.io/icons -->
+<svg style="display:none"><symbol id="i-clipboard-list" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2" /><path d="M9 12l.01 0" /><path d="M13 12l2 0" /><path d="M9 16l.01 0" /><path d="M13 16l2 0" /></symbol><symbol id="i-pencil-plus" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /><path d="M13.5 6.5l4 4" /><path d="M16 19h6" /><path d="M19 16v6" /></symbol><symbol id="i-speakerphone" viewBox="0 0 24 24"><path d="M18 8a3 3 0 0 1 0 6" /><path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5" /><path d="M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8" /></symbol><symbol id="i-cash" viewBox="0 0 24 24"><path d="M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3" /><path d="M7 10a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" /><path d="M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /></symbol><symbol id="i-book-2" viewBox="0 0 24 24"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></symbol><symbol id="i-layout-dashboard" viewBox="0 0 24 24"><path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /></symbol><symbol id="i-message-cog" viewBox="0 0 24 24"><path d="M8 9h8" /><path d="M8 13h6" /><path d="M12.031 18.581l-4.031 2.419v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v5" /><path d="M17.001 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M19.001 15.5v1.5" /><path d="M19.001 21v1.5" /><path d="M22.032 17.25l-1.299 .75" /><path d="M17.27 20l-1.3 .75" /><path d="M15.97 17.25l1.3 .75" /><path d="M20.733 20l1.3 .75" /></symbol><symbol id="i-user-pause" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h3.5" /><path d="M17 17v5" /><path d="M21 17v5" /></symbol><symbol id="i-list-check" viewBox="0 0 24 24"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /><path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /><path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /><path d="M11 6l9 0" /><path d="M11 12l9 0" /><path d="M11 18l9 0" /></symbol><symbol id="i-building-hospital" viewBox="0 0 24 24"><path d="M3 21l18 0" /><path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /><path d="M10 9l4 0" /><path d="M12 7l0 4" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /><path d="M9 12h12l-3 -3" /><path d="M18 15l3 -3" /></symbol><symbol id="i-menu-2" viewBox="0 0 24 24"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></symbol><symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M8 11h8v7h-8l0 -7" /><path d="M8 15h8" /><path d="M11 11v7" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14" /><path d="M5 12l14 0" /></symbol><symbol id="i-device-floppy" viewBox="0 0 24 24"><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2" /><path d="M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M14 4l0 4l-6 0l0 -4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4" /></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></symbol></svg>
 <!-- ════════════ LOGIN ════════════ -->
 <div id="loginScreen">
   <div class="login-card">
     <div class="login-logo">
-      <div class="li">🏥</div>
+      <div class="li"><svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg></div>
       <h1 id="loginTitle">가정간호 의뢰 관리 시스템</h1>
       <p>Home Nursing Referral Management</p>
     </div>
@@ -390,27 +522,34 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 <!-- ════════════ APP ════════════ -->
 <div id="app">
   <div class="topbar">
-    <div class="topbar-brand" id="topbarBrand"><span>🏥</span>가정간호 의뢰 관리</div>
+    <div class="topbar-brand" id="topbarBrand"><svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg><span>가정간호 의뢰 관리</span></div>
     <div class="topbar-user">
       <div class="user-badge" id="userBadge"></div>
-      <button class="logout-btn" onclick="doLogout()">로그아웃</button>
+      <button class="logout-btn" onclick="doLogout()" aria-label="로그아웃"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg><span>로그아웃</span></button>
     </div>
   </div>
 
-  <div class="tabnav">
-    <button class="tabnav-btn active" onclick="showTab('list')" id="tab-list">📋 의뢰 목록 <span class="tab-count" id="listCount">0</span></button>
-    <button class="tabnav-btn" onclick="showTab('form')" id="tab-form">✏️ 새 의뢰 작성</button>
-    <button class="tabnav-btn" onclick="showTab('notice')" id="tab-notice">📢 공지사항 <span id="noticeUnreadBadge" style="display:none" class="notice-unread-dot">0</span></button>
-    <button class="tabnav-btn" onclick="showTab('copay')" id="tab-copay">💰 본인부담금</button>
-    <button class="tabnav-btn" onclick="showTab('guide')" id="tab-guide">📖 사용설명서</button>
-    <!-- Admin-only (hidden by default) -->
-    <button class="tabnav-btn" onclick="showTab('admin')" id="tab-admin" style="display:none">👑 전체 관리 <span class="tab-count" id="adminCount">0</span></button>
-    <button class="tabnav-btn" onclick="showTab('noticemgr')" id="tab-noticemgr" style="display:none">📣 공지 관리</button>
-    <button class="tabnav-btn" onclick="showTab('suspension')" id="tab-suspension" style="display:none">🚫 중단 관리</button>
-    <button class="tabnav-btn" onclick="showTab('refmgr')" id="tab-refmgr" style="display:none">📋 의뢰항목 관리</button>
-    <button class="tabnav-btn" onclick="showTab('accounts')" id="tab-accounts" style="display:none">🏢 요양원 관리</button>
-    <button class="tabnav-btn" onclick="showTab('settings')" id="tab-settings" style="display:none">⚙️ 이메일 설정</button>
-  </div>
+  <nav class="tabnav" aria-label="주 메뉴">
+    <div class="nav-main">
+      <button class="tabnav-btn active" onclick="showTab('list')" id="tab-list"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"/></svg><span class="nav-label">의뢰 목록</span> <span class="tab-count" id="listCount">0</span></button>
+      <button class="tabnav-btn" onclick="showTab('form')" id="tab-form"><svg class="ic" aria-hidden="true"><use href="#i-pencil-plus"/></svg><span class="nav-label">새 의뢰 작성</span></button>
+      <button class="tabnav-btn" onclick="showTab('notice')" id="tab-notice"><svg class="ic" aria-hidden="true"><use href="#i-speakerphone"/></svg><span class="nav-label">공지사항</span> <span id="noticeUnreadBadge" style="display:none" class="notice-unread-dot">0</span></button>
+      <button class="tabnav-btn" onclick="showTab('copay')" id="tab-copay"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg><span class="nav-label">본인부담금</span></button>
+      <button class="tabnav-btn" onclick="showTab('guide')" id="tab-guide"><svg class="ic" aria-hidden="true"><use href="#i-book-2"/></svg><span class="nav-label">사용설명서</span></button>
+      <button class="tabnav-btn nav-more" type="button" onclick="document.body.classList.toggle('nav-open')"><svg class="ic" aria-hidden="true"><use href="#i-menu-2"/></svg><span class="nav-label">관리 메뉴</span></button>
+    </div>
+    <div class="nav-admin">
+      <div class="nav-group">관리자</div>
+      <button class="tabnav-btn" onclick="showTab('admin')" id="tab-admin" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span class="nav-label">전체 관리</span> <span class="tab-count" id="adminCount">0</span></button>
+      <button class="tabnav-btn" onclick="showTab('noticemgr')" id="tab-noticemgr" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-message-cog"/></svg><span class="nav-label">공지 관리</span></button>
+      <button class="tabnav-btn" onclick="showTab('suspension')" id="tab-suspension" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-user-pause"/></svg><span class="nav-label">중단 관리</span></button>
+      <button class="tabnav-btn" onclick="showTab('refmgr')" id="tab-refmgr" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-list-check"/></svg><span class="nav-label">의뢰항목 관리</span></button>
+      <button class="tabnav-btn" onclick="showTab('accounts')" id="tab-accounts" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg><span class="nav-label">요양원 관리</span></button>
+      <button class="tabnav-btn" onclick="showTab('settings')" id="tab-settings" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="nav-label">설정</span></button>
+      <button class="tabnav-btn nav-guide-m" type="button" onclick="showTab('guide')"><svg class="ic" aria-hidden="true"><use href="#i-book-2"/></svg><span class="nav-label">사용설명서</span></button>
+    </div>
+  </nav>
+  <div class="nav-backdrop" onclick="document.body.classList.remove('nav-open')"></div>
 
   <div class="main">
 
@@ -419,15 +558,15 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
       <div class="page-header">
         <div class="page-title">의뢰 목록<small id="listSubtitle"></small></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn-excel" onclick="exportExcel('user')">📊 엑셀 출력</button>
-          <button class="btn-primary" onclick="showTab('form')">+ 새 의뢰 작성</button>
+          <button class="btn-excel" onclick="exportExcel('user')"><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>엑셀 출력</button>
+          <button class="btn-primary" onclick="showTab('form')"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>새 의뢰 작성</button>
         </div>
       </div>
 
       <!-- Date filter -->
       <div class="date-filter-bar">
         <div style="display:flex;flex-direction:column;gap:4px">
-          <label style="font-size:11px;color:var(--primary);font-weight:700">📅 방문요청일 기준 조회</label>
+          <label style="font-size:13px;color:var(--primary);font-weight:700">방문요청일 기준 조회</label>
           <div style="display:flex;align-items:center;gap:6px">
             <input type="date" id="dateFrom" onchange="onDateFilterChange('list')">
             <span class="date-sep">~</span>
@@ -444,7 +583,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
       </div>
 
       <div class="filter-bar">
-        <input type="text" id="searchInput" placeholder="🔍 환자명, 층/호실 검색..." oninput="renderList()">
+        <input type="text" id="searchInput" placeholder="환자명, 층/호실 검색..." oninput="renderList()">
         <select id="filterFacility" onchange="renderList()" style="display:none">
           <option value="">전체 요양원</option>
         </select>
@@ -459,17 +598,17 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
       <div id="suspensionBanner" style="display:none;background:#fef2f2;border:1.5px solid #fecaca;border-radius:var(--radius);padding:14px 18px;margin-bottom:16px">
         <div style="font-size:13px;font-weight:700;color:#991b1b;margin-bottom:8px">🚫 가정간호 중단 환자 안내 — 의뢰지 작성 불가</div>
         <div id="suspensionBannerList" style="display:flex;flex-wrap:wrap;gap:8px"></div>
-        <div style="font-size:11px;color:#991b1b;margin-top:8px">※ 본인부담금 수납 확인 시 자동으로 해제되어 의뢰지 작성이 다시 가능해집니다.</div>
+        <div style="font-size:13px;color:#991b1b;margin-top:8px">※ 본인부담금 수납 확인 시 자동으로 해제되어 의뢰지 작성이 다시 가능해집니다.</div>
       </div>
 
       <div class="cards-grid" id="cardGrid"></div>
       <!-- 본인부담금 합계 -->
       <div id="copaySum" style="display:none;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;border-radius:var(--radius);padding:14px 20px;margin-top:16px">
-        <div style="font-size:12px;font-weight:700;color:#14532d;margin-bottom:8px">💰 기간 내 본인부담금 합계</div>
+        <div style="font-size:13px;font-weight:700;color:#14532d;margin-bottom:8px">💰 기간 내 본인부담금 합계</div>
         <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
-          <div><span style="font-size:11px;color:#16a34a">처리완료 건수</span><br><span style="font-size:20px;font-weight:800;color:#14532d;font-family:'IBM Plex Mono',monospace" id="copayCnt">0건</span></div>
-          <div><span style="font-size:11px;color:#16a34a">총 본인부담금</span><br><span style="font-size:24px;font-weight:800;color:#14532d;font-family:'IBM Plex Mono',monospace" id="copayTotal">0원</span></div>
-          <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700">
+          <div><span style="font-size:13px;color:#16a34a">처리완료 건수</span><br><span style="font-size:20px;font-weight:800;color:#14532d;font-family:'IBM Plex Mono',monospace" id="copayCnt">0건</span></div>
+          <div><span style="font-size:13px;color:#16a34a">총 본인부담금</span><br><span style="font-size:24px;font-weight:800;color:#14532d;font-family:'IBM Plex Mono',monospace" id="copayTotal">0원</span></div>
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
             <span id="copayUnpaid" style="color:#991b1b">🔴 미수 0건 · 0원</span>
             <span id="copayPaid" style="color:#1d4ed8">🔵 수납완료 0건 · 0원</span>
           </div>
@@ -489,12 +628,12 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
       </div>
       <div class="form-container">
         <div class="form-section">
-          <div class="form-section-header">🏠 기본 정보</div>
+          <div class="form-section-header">기본 정보</div>
           <div class="form-grid">
             <div class="form-group"><label>작성 요양원 <span class="required">*</span></label><input type="text" id="f-facility" readonly list="facilityOptions"><datalist id="facilityOptions"></datalist></div>
             <div class="form-group"><label>방문 요청일 <span class="required">*</span></label><input type="date" id="f-visitDate"></div>
             <div class="form-group"><label>환자명 <span class="required">*</span></label><input type="text" id="f-patient" placeholder="환자 이름"></div>
-            <div class="form-group"><label>생년월일 <span class="required">*</span></label><input type="text" id="f-birth" placeholder="6자리: 601231 / 8자리: 19601231 / 주민번호 13자리" maxlength="14" oninput="this.value=this.value.replace(/[^0-9\-]/g,'')"><span class="form-hint">6자리(YYMMDD) · 8자리(YYYYMMDD) · 주민번호 13자리 — 필수</span></div>
+            <div class="form-group"><label>생년월일 <span class="required">*</span></label><input type="text" id="f-birth" inputmode="numeric" placeholder="예: 19401231" maxlength="14" oninput="this.value=this.value.replace(/[^0-9\-]/g,'')"><span class="form-hint">6자리(YYMMDD) · 8자리(YYYYMMDD) · 주민번호 13자리 — 필수</span></div>
             <div class="form-group span2"><label>주소</label><input type="text" id="f-address" placeholder="신규 환자는 반드시 작성"><span class="form-hint">신규 환자는 최소 1번 작성해야 합니다</span></div>
             <div class="form-group"><label>층/호실 <span class="required">*</span></label><input type="text" id="f-room" placeholder="예: 3층 504호"></div>
             <div class="form-group"><label>보호자 연락처</label><input type="text" id="f-guardian" placeholder="신환: 최소 1번 필수"><span class="form-hint">신환일 경우 최초 한번 필수입니다</span></div>
@@ -502,13 +641,13 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         </div>
 
         <div class="form-section">
-          <div class="form-section-header">🩺 진단명</div>
+          <div class="form-section-header">진단명</div>
           <div class="checkbox-grid" id="diag-grid"></div>
-          <div class="checkbox-other"><span style="font-size:12px;color:var(--text-muted);white-space:nowrap">기타:</span><input type="text" id="f-diagOther" placeholder="기타 진단명 직접 입력"></div>
+          <div class="checkbox-other"><span style="font-size:13px;color:var(--text-muted);white-space:nowrap">기타:</span><input type="text" id="f-diagOther" placeholder="기타 진단명 직접 입력"></div>
         </div>
 
         <div class="form-section">
-          <div class="form-section-header">⚠️ 특이사항 / 현재증상 / 활력징후</div>
+          <div class="form-section-header">특이사항 / 현재증상 / 활력징후</div>
           <div class="form-grid">
             <div class="form-group span2"><label>특이사항</label><textarea id="f-special" placeholder="환자의 진단 및 증상 중 특이사항이 있으면 기재해 주세요"></textarea></div>
             <div class="form-group span2"><label>현재증상 <span class="required">*</span></label><textarea id="f-symptoms" placeholder="주 호소 증상을 설명해 주세요"></textarea></div>
@@ -525,7 +664,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         </div>
 
         <div class="form-section">
-          <div class="form-section-header">📎 처방전 / 소견서 첨부파일</div>
+          <div class="form-section-header">처방전 / 소견서 첨부파일</div>
           <div style="padding:16px 20px">
             <div class="img-upload-zone" id="formAttachZone" style="margin-bottom:12px">
               <input type="file" accept="image/*,.heic,.heif,application/pdf,.doc,.docx" multiple id="formAttachInput" onchange="handleFormAttach(event)">
@@ -538,19 +677,19 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         </div>
 
         <div class="form-section">
-          <div class="form-section-header">📝 의뢰내용 (복수 선택 가능)</div>
+          <div class="form-section-header">의뢰내용 (복수 선택 가능)</div>
           <div class="checkbox-grid" id="ref-grid"></div>
-          <div class="checkbox-other"><span style="font-size:12px;color:var(--text-muted);white-space:nowrap">기타:</span><input type="text" id="f-refOther" placeholder="기타 의뢰 내용 직접 입력"></div>
+          <div class="checkbox-other"><span style="font-size:13px;color:var(--text-muted);white-space:nowrap">기타:</span><input type="text" id="f-refOther" placeholder="기타 의뢰 내용 직접 입력"></div>
         </div>
 
         <div class="form-section">
-          <div class="form-section-header">💬 추가 메모</div>
+          <div class="form-section-header">추가 메모</div>
           <div class="form-grid single"><div class="form-group"><textarea id="f-memo" placeholder="간호사 또는 의뢰 담당자 메모 (선택)"></textarea></div></div>
         </div>
 
         <div class="form-actions">
-          <button class="btn-secondary" onclick="resetForm()">🗑 초기화</button>
-          <button class="btn-primary" id="saveReferralBtn" onclick="saveReferral()">💾 의뢰 저장</button>
+          <button class="btn-secondary" onclick="resetForm()"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>초기화</button>
+          <button class="btn-primary" id="saveReferralBtn" onclick="saveReferral()"><svg class="ic" aria-hidden="true"><use href="#i-device-floppy"/></svg>의뢰 저장</button>
         </div>
       </div>
     </div>
@@ -564,14 +703,14 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
     <div id="tabAdmin" style="display:none">
       <div class="page-header">
         <div class="page-title">전체 관리<small>관리자 전용 — 모든 요양원 의뢰 현황</small></div>
-        <button class="btn-excel" onclick="exportExcel('admin')">📊 엑셀 출력</button>
+        <button class="btn-excel" onclick="exportExcel('admin')"><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>엑셀 출력</button>
       </div>
       <div class="stats-grid" id="statsGrid"></div>
 
       <!-- Date filter -->
       <div class="date-filter-bar">
         <div style="display:flex;flex-direction:column;gap:4px">
-          <label style="font-size:11px;color:var(--primary);font-weight:700">📅 방문요청일 기준 조회</label>
+          <label style="font-size:13px;color:var(--primary);font-weight:700">방문요청일 기준 조회</label>
           <div style="display:flex;align-items:center;gap:6px">
             <input type="date" id="adminDateFrom">
             <span class="date-sep">~</span>
@@ -585,11 +724,11 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <button class="qbtn" onclick="setAdminQuick('prevMonth')">지난 달</button>
           <button class="qbtn" id="qall-admin" onclick="setAdminQuick('all')">전체</button>
         </div>
-        <button class="btn-primary" onclick="doAdminSearch()" style="height:42px;white-space:nowrap;padding:0 20px">🔍 조회</button>
+        <button class="btn-primary" onclick="doAdminSearch()" style="height:42px;white-space:nowrap;padding:0 20px"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>조회</button>
       </div>
 
       <div class="filter-bar">
-        <input type="text" id="adminSearch" placeholder="🔍 환자명, 요양원 검색..." oninput="renderAdmin()">
+        <input type="text" id="adminSearch" placeholder="환자명, 요양원 검색..." oninput="renderAdmin()">
         <select id="adminFacility" onchange="renderAdmin()">
           <option value="">전체 요양원</option>
         </select>
@@ -603,7 +742,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
       <div id="adminEmptyGuide" style="text-align:center;padding:48px 20px;color:var(--text-muted);border-top:1px solid var(--border);margin-top:16px">
         <div style="font-size:40px;margin-bottom:14px">🔍</div>
         <div style="font-size:15px;font-weight:700;color:var(--text-soft);margin-bottom:8px">기간을 선택하고 조회 버튼을 눌러주세요</div>
-        <div style="font-size:13px">오늘 · 이번 주 · 이번 달 · 지난 달 · 직접 입력 후 <strong>🔍 조회</strong> 클릭</div>
+        <div style="font-size:13px">오늘 · 이번 주 · 이번 달 · 지난 달 · 직접 입력 후 <strong><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>조회</strong> 클릭</div>
       </div>
 
       <div class="admin-table-wrap" id="adminTableWrap" style="display:none">
@@ -644,7 +783,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         </div>
         <!-- 공지 대상 선택 -->
         <div style="margin-top:14px;padding:14px;background:var(--surface2);border-radius:var(--radius-sm);border:1.5px solid var(--border)">
-          <div style="font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px">📣 공지 대상 선택</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px">📣 공지 대상 선택</div>
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
             <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer">
               <input type="radio" name="ne-target" id="ne-target-all" value="all" checked style="accent-color:var(--primary)" onchange="toggleFacilitySelector()">
@@ -656,14 +795,14 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
             </label>
           </div>
           <div id="ne-facility-selector" style="display:none">
-            <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">※ 해당하는 요양원을 모두 선택하세요</div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px">※ 해당하는 요양원을 모두 선택하세요</div>
             <div id="ne-facility-checkboxes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px"></div>
           </div>
-          <div id="ne-target-preview" style="font-size:12px;color:var(--primary);font-weight:600;margin-top:6px">📢 전체 요양원에게 발송됩니다</div>
+          <div id="ne-target-preview" style="font-size:13px;color:var(--primary);font-weight:600;margin-top:6px">📢 전체 요양원에게 발송됩니다</div>
         </div>
         <!-- 첨부파일 -->
         <div style="margin-top:14px">
-          <div style="font-size:12px;font-weight:600;color:var(--text-soft);margin-bottom:8px">📎 첨부파일 (이미지·PDF, 파일당 3MB·최대 5개)</div>
+          <div style="font-size:13px;font-weight:600;color:var(--text-soft);margin-bottom:8px">📎 첨부파일 (이미지·PDF, 파일당 3MB·최대 5개)</div>
           <div style="position:relative;border:2px dashed var(--border);border-radius:var(--radius-sm);padding:14px;text-align:center;cursor:pointer;transition:border-color .2s" onmouseover="this.style.borderColor='var(--primary-light)'" onmouseout="this.style.borderColor='var(--border)'">
             <input type="file" accept="image/*,.heic,.heif,application/pdf" multiple id="ne-files" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%" onchange="handleNoticeFiles(event)">
             <span style="font-size:13px;color:var(--text-muted)">📂 클릭하여 파일 첨부</span>
@@ -671,7 +810,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <div id="ne-file-preview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
         </div>
         <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end">
-          <button class="btn-secondary" onclick="resetNoticeEditor()">🗑 초기화</button>
+          <button class="btn-secondary" onclick="resetNoticeEditor()"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>초기화</button>
           <button class="btn-primary" onclick="saveNotice()">📢 공지 등록</button>
         </div>
       </div>
@@ -696,14 +835,14 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <div style="display:flex;align-items:flex-start;gap:14px;padding:14px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:var(--radius-sm)">
             <div style="flex:1">
               <div style="font-weight:700;font-size:14px;color:#14532d;margin-bottom:4px">⚡ 즉시 실행 모드</div>
-              <div style="font-size:12px;color:#16a34a;line-height:1.8">
+              <div style="font-size:13px;color:#16a34a;line-height:1.8">
                 아래 <strong>수동 예약</strong>으로 날짜를 지정하거나, 아래 버튼으로 지금 바로 점검을 실행할 수 있습니다.<br>
                 <strong>날짜 예약 없이는 자동으로 실행되지 않습니다.</strong>
               </div>
               <div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <span style="font-size:12px;color:var(--text-soft)">마지막 점검:</span>
-                <span id="suspLastRun" style="font-size:12px;font-weight:700;color:#14532d">조회 중...</span>
-                <button class="btn-secondary" style="font-size:12px;padding:5px 12px" onclick="forceRunSuspensionCheck()">🔄 지금 즉시 실행</button>
+                <span style="font-size:13px;color:var(--text-soft)">마지막 점검:</span>
+                <span id="suspLastRun" style="font-size:13px;font-weight:700;color:#14532d">조회 중...</span>
+                <button class="btn-secondary" style="font-size:13px;padding:5px 12px" onclick="forceRunSuspensionCheck()">🔄 지금 즉시 실행</button>
               </div>
             </div>
           </div>
@@ -711,34 +850,34 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <!-- 점검 대상 요양원 선택 -->
           <div style="padding:14px;background:#fdf4ff;border:1.5px solid #e9d5ff;border-radius:var(--radius-sm)">
             <div style="font-weight:700;font-size:14px;color:#6b21a8;margin-bottom:6px">🏥 점검 대상 요양원 선택</div>
-            <div style="font-size:12px;color:#7c3aed;line-height:1.8;margin-bottom:12px">
+            <div style="font-size:13px;color:#7c3aed;line-height:1.8;margin-bottom:12px">
               체크한 요양원만 미수 점검 대상이 됩니다. <strong>체크 해제된 요양원은 일괄 수납 등의 이유로 점검에서 제외</strong>됩니다.<br>
               새 요양원 추가 시 기본값은 <strong>체크(포함)</strong>이며, 저장하지 않으면 반영되지 않습니다.
             </div>
             <div id="suspFacilityCheckboxes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:12px"></div>
-            <button class="btn-primary" style="font-size:12px" onclick="saveSuspensionFacilities()">💾 대상 요양원 저장</button>
+            <button class="btn-primary" style="font-size:13px" onclick="saveSuspensionFacilities()">💾 대상 요양원 저장</button>
           </div>
 
           <!-- 수동 예약 모드 -->
           <div style="padding:14px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:var(--radius-sm)">
             <div style="font-weight:700;font-size:14px;color:#1e40af;margin-bottom:6px">🗓 수동 예약 모드</div>
-            <div style="font-size:12px;color:#3b82f6;line-height:1.8;margin-bottom:12px">
+            <div style="font-size:13px;color:#3b82f6;line-height:1.8;margin-bottom:12px">
               점검을 원하는 날짜를 지정하면, 지정한 날짜 이후 관리자 로그인 시 자동으로 점검이 실행됩니다.<br>
               예: 7월 5일로 설정 → 7월 5일 이후 첫 로그인 시 6월 미수 점검 실행
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <div style="display:flex;flex-direction:column;gap:4px">
-                <label style="font-size:11px;font-weight:700;color:var(--text-soft)">점검 대상 월</label>
+                <label style="font-size:13px;font-weight:700;color:var(--text-soft)">점검 대상 월</label>
                 <input type="month" id="scheduleTargetMonth"
                   style="padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none">
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
-                <label style="font-size:11px;font-weight:700;color:var(--text-soft)">실행 예약 날짜</label>
+                <label style="font-size:13px;font-weight:700;color:var(--text-soft)">실행 예약 날짜</label>
                 <input type="date" id="scheduleRunDate"
                   style="padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none">
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
-                <label style="font-size:11px;font-weight:700;color:var(--text-soft)">&nbsp;</label>
+                <label style="font-size:13px;font-weight:700;color:var(--text-soft)">&nbsp;</label>
                 <button class="btn-primary" onclick="saveScheduledCheck()">💾 예약 저장</button>
               </div>
             </div>
@@ -795,7 +934,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         </div>
         <div class="cfield" id="copayPatientField">
           <label>환자 선택</label>
-          <input type="text" id="copayPatientSearch" placeholder="🔍 환자명 검색" oninput="populateCopayPatientSelect()" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none;margin-bottom:6px;width:140px">
+          <input type="text" id="copayPatientSearch" placeholder="환자명 검색" oninput="populateCopayPatientSelect()" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none;margin-bottom:6px;width:140px">
           <select id="copayPatientSelect"></select>
         </div>
         <div class="cfield">
@@ -817,7 +956,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         </div>
         <div class="cfield" style="margin-left:auto">
           <label>&nbsp;</label>
-          <button class="btn-primary" onclick="renderCopayResult()">🔍 조회</button>
+          <button class="btn-primary" onclick="renderCopayResult()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>조회</button>
         </div>
       </div>
 
@@ -825,7 +964,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 
       <div id="copayExportBar" style="display:none;justify-content:flex-end;gap:10px;margin-top:16px">
         <button class="btn-secondary" onclick="printCopayResult()">🖨 인쇄 / PDF 저장</button>
-        <button class="btn-primary" onclick="exportCopayExcel()">📊 엑셀 출력</button>
+        <button class="btn-primary" onclick="exportCopayExcel()"><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>엑셀 출력</button>
       </div>
     </div>
 
@@ -840,32 +979,32 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <div style="background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);padding:20px;text-align:center">
           <div style="font-size:32px;margin-bottom:8px">🔐</div>
           <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:4px">로그인</div>
-          <div style="font-size:12px;color:var(--text-muted)">요양원별 전용 아이디/비밀번호로 로그인</div>
+          <div style="font-size:13px;color:var(--text-muted)">요양원별 전용 아이디/비밀번호로 로그인</div>
         </div>
         <div style="background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);padding:20px;text-align:center">
           <div style="font-size:32px;margin-bottom:8px">✏️</div>
           <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:4px">의뢰 작성</div>
-          <div style="font-size:12px;color:var(--text-muted)">환자 정보·진단·증상·의뢰내용 입력 후 저장</div>
+          <div style="font-size:13px;color:var(--text-muted)">환자 정보·진단·증상·의뢰내용 입력 후 저장</div>
         </div>
         <div style="background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);padding:20px;text-align:center">
           <div style="font-size:32px;margin-bottom:8px">🔬</div>
           <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:4px">결과 확인</div>
-          <div style="font-size:12px;color:var(--text-muted)">관리자가 검사결과 업로드 후 처리완료 확인</div>
+          <div style="font-size:13px;color:var(--text-muted)">관리자가 검사결과 업로드 후 처리완료 확인</div>
         </div>
         <div style="background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);padding:20px;text-align:center">
           <div style="font-size:32px;margin-bottom:8px">📊</div>
           <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:4px">엑셀 출력</div>
-          <div style="font-size:12px;color:var(--text-muted)">월별·주간별 의뢰 목록 엑셀로 다운로드</div>
+          <div style="font-size:13px;color:var(--text-muted)">월별·주간별 의뢰 목록 엑셀로 다운로드</div>
         </div>
         <div style="background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);padding:20px;text-align:center">
           <div style="font-size:32px;margin-bottom:8px">💰</div>
           <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:4px">본인부담금 조회</div>
-          <div style="font-size:12px;color:var(--text-muted)">환자별 영수증·요양원별 현황 조회 및 PDF/엑셀 출력</div>
+          <div style="font-size:13px;color:var(--text-muted)">환자별 영수증·요양원별 현황 조회 및 PDF/엑셀 출력</div>
         </div>
         <div style="background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);padding:20px;text-align:center">
           <div style="font-size:32px;margin-bottom:8px">📢</div>
           <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:4px">공지사항</div>
-          <div style="font-size:12px;color:var(--text-muted)">관리자 공지 확인 및 로그인 시 팝업 알림</div>
+          <div style="font-size:13px;color:var(--text-muted)">관리자 공지 확인 및 로그인 시 팝업 알림</div>
         </div>
       </div>
 
@@ -886,24 +1025,24 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <div style="border-left:3px solid var(--primary);padding-left:16px">
             <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:8px">② 새 의뢰 작성</div>
             <div style="font-size:13px;color:var(--text-soft);line-height:1.9">
-              • 상단 탭 <strong>✏️ 새 의뢰 작성</strong> 클릭<br>
+              • 메뉴 <strong>✏️ 새 의뢰 작성</strong> 클릭<br>
               • <span style="color:var(--accent);font-weight:600">*필수항목</span>: 환자명, 생년월일, 층/호실, 방문요청일, 현재증상<br>
               • <strong>신환(신규 환자)</strong>: 주민번호 전체, 주소, 보호자 연락처 반드시 입력<br>
               • 진단명 복수 선택 가능 / 기타 선택 시 특이사항란에 상세 기재<br>
               • 의뢰내용 복수 선택 가능<br>
               • 처방전·소견서 첨부 가능 — <strong>사진(JPG·PNG)은 자동 압축</strong>되어 용량 걱정 없이 첨부 가능, <strong>PDF는 600KB 이하</strong>만 첨부 가능 (PDF가 크면 사진으로 촬영해서 첨부 권장)<br>
-              • <strong>💾 의뢰 저장</strong> 버튼으로 최종 제출
+              • <strong><svg class="ic" aria-hidden="true"><use href="#i-device-floppy"/></svg>의뢰 저장</strong> 버튼으로 최종 제출
             </div>
           </div>
 
           <div style="border-left:3px solid var(--primary);padding-left:16px">
             <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:8px">③ 의뢰 목록 조회 및 검색</div>
             <div style="font-size:13px;color:var(--text-soft);line-height:1.9">
-              • 상단 탭 <strong>📋 의뢰 목록</strong>에서 본인 요양원 의뢰 전체 확인<br>
+              • 메뉴 <strong>📋 의뢰 목록</strong>에서 본인 요양원 의뢰 전체 확인<br>
               • 환자명·층/호실로 <strong>검색</strong> 가능<br>
               • <strong>📅 기간 필터</strong>: 날짜 직접 입력 또는 빠른 버튼 (오늘·이번주·이번달·지난달) 클릭<br>
               • 상태 필터: 신규 / 처리완료 구분 조회<br>
-              • 카드 하단 <span style="background:#fef9c3;color:#854d0e;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600">신규</span> → 접수 대기 / <span style="background:#d1fae5;color:#065f46;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600">처리완료</span> → 검사결과 확인 가능
+              • 카드 하단 <span style="background:#fef9c3;color:#854d0e;padding:1px 6px;border-radius:4px;font-size:13px;font-weight:600">신규</span> → 접수 대기 / <span style="background:#d1fae5;color:#065f46;padding:1px 6px;border-radius:4px;font-size:13px;font-weight:600">처리완료</span> → 검사결과 확인 가능
             </div>
           </div>
 
@@ -921,7 +1060,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <div style="border-left:3px solid var(--primary);padding-left:16px">
             <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:8px">⑤ 엑셀 출력</div>
             <div style="font-size:13px;color:var(--text-soft);line-height:1.9">
-              • 의뢰 목록 화면 우측 상단 <strong>📊 엑셀 출력</strong> 버튼 클릭<br>
+              • 의뢰 목록 화면 우측 상단 <strong><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>엑셀 출력</strong> 버튼 클릭<br>
               • 현재 적용된 기간·상태 필터 조건 그대로 출력됨<br>
               • 파일명: <code style="background:var(--surface2);padding:1px 6px;border-radius:4px">가정간호의뢰_서부시립_기간_날짜.xlsx</code>
             </div>
@@ -930,14 +1069,14 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <div style="border-left:3px solid var(--primary);padding-left:16px">
             <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:8px">⑥ 💰 본인부담금 조회·출력</div>
             <div style="font-size:13px;color:var(--text-soft);line-height:1.9">
-              상단 탭 <strong>💰 본인부담금</strong>에서 우리 요양원 환자들의 본인부담금을 확인하고 영수증 형태로 출력할 수 있습니다.<br><br>
+              메뉴 <strong>💰 본인부담금</strong>에서 우리 요양원 환자들의 본인부담금을 확인하고 영수증 형태로 출력할 수 있습니다.<br><br>
               <strong>🧾 환자별 (영수증)</strong><br>
               • 환자를 선택하면 영수증 형식으로 출력됩니다<br>
               • 상단에 <strong>총 본인부담금</strong>이 큰 글씨로 표시되고, 아래에 방문일자별 처치·처방 내역과 금액이 나열됩니다<br><br>
               <strong>🏥 요양원별 (전체)</strong><br>
               • 우리 요양원 전체 환자를 <strong>가나다순</strong>으로 정리하여 환자별 소계 + 전체 합계를 한눈에 확인<br><br>
               <strong>기간 선택</strong>: 일별(오늘)/주별/월별/전체 버튼 또는 날짜 직접 선택 (방문요청일 기준)<br>
-              <strong>출력</strong>: <strong>🖨 인쇄/PDF 저장</strong> 버튼으로 영수증을 인쇄하거나 PDF로 저장, <strong>📊 엑셀 출력</strong>으로 동일 내용을 엑셀 파일로 다운로드<br>
+              <strong>출력</strong>: <strong>🖨 인쇄/PDF 저장</strong> 버튼으로 영수증을 인쇄하거나 PDF로 저장, <strong><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>엑셀 출력</strong>으로 동일 내용을 엑셀 파일로 다운로드<br>
               ※ 본 요양원에 등록된 환자 데이터만 조회됩니다 (타 요양원 정보는 표시되지 않음)
             </div>
           </div>
@@ -945,7 +1084,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <div style="border-left:3px solid var(--primary);padding-left:16px">
             <div style="font-weight:700;font-size:14px;color:var(--primary-dark);margin-bottom:8px">⑦ 📢 공지사항</div>
             <div style="font-size:13px;color:var(--text-soft);line-height:1.9">
-              • 관리자가 등록한 공지를 상단 탭 <strong>📢 공지사항</strong>에서 확인<br>
+              • 관리자가 등록한 공지를 메뉴 <strong>📢 공지사항</strong>에서 확인<br>
               • 읽지 않은 공지가 있으면 탭 옆에 <strong style="color:#ef4444">빨간 숫자</strong>로 표시<br>
               • 로그인 시 새 공지가 있으면 <strong>자동 팝업</strong>으로 안내 (필요 시 "오늘 하루 다시 보지 않기" 체크)<br>
               • 제목 클릭 시 내용 펼침/접기, 첨부된 이미지·파일 확인 가능<br>
@@ -977,7 +1116,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
               • 요양원별 의뢰 수·대기 건수 <strong>통계 카드</strong> 자동 집계<br>
               • 요양원·상태·기간 복합 필터링 가능<br>
               • 각 의뢰 수정·삭제 가능<br>
-              • <strong>📊 엑셀 출력</strong>: 필터 조건 그대로 전체 의뢰 엑셀 다운로드
+              • <strong><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>엑셀 출력</strong>: 필터 조건 그대로 전체 의뢰 엑셀 다운로드
             </div>
           </div>
 
@@ -1006,7 +1145,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <div style="border-left:3px solid #2563eb;padding-left:16px">
             <div style="font-weight:700;font-size:14px;color:#1e3a5f;margin-bottom:8px">④ 💰 본인부담금 — 전체 요양원 조회</div>
             <div style="font-size:13px;color:var(--text-soft);line-height:1.9">
-              상단 탭 <strong>💰 본인부담금</strong>에서 관리자는 요양원을 선택하여 조회할 수 있습니다.<br><br>
+              메뉴 <strong>💰 본인부담금</strong>에서 관리자는 요양원을 선택하여 조회할 수 있습니다.<br><br>
               • <strong>🧾 환자별</strong>: 요양원 선택 → 환자 선택 → 영수증 형식 출력<br>
               • <strong>🏥 요양원별</strong>: 특정 요양원 선택 시 해당 요양원 환자를 가나다순으로 정리<br>
               • <strong>요양원 선택을 "전체"로 두고 🏥 요양원별</strong> 선택 시 → <strong>모든 요양원을 요양원별 → 환자별(가나다순)</strong>로 그룹화하여 한 번에 출력 (전체 합계 포함)<br>
@@ -1034,7 +1173,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
             <!-- Step 1 -->
             <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px">
               <div style="font-weight:700;font-size:13px;color:#1d4ed8;margin-bottom:8px">📌 STEP 1 — Email Service 연결 (Gmail / 네이버 등)</div>
-              <div style="font-size:12px;color:#1e40af;line-height:2">
+              <div style="font-size:13px;color:#1e40af;line-height:2">
                 1. <a href="https://dashboard.emailjs.com/admin" target="_blank" style="color:#1d4ed8;font-weight:700">dashboard.emailjs.com</a> 로그인<br>
                 2. 왼쪽 메뉴 <strong>Email Services</strong> 클릭<br>
                 3. <strong>Add New Service</strong> 버튼 클릭<br>
@@ -1048,11 +1187,11 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
             <!-- Step 2 -->
             <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px">
               <div style="font-weight:700;font-size:13px;color:#15803d;margin-bottom:8px">📌 STEP 2 — Email Template 생성 (메일 양식 만들기)</div>
-              <div style="font-size:12px;color:#166534;line-height:2">
+              <div style="font-size:13px;color:#166534;line-height:2">
                 1. 왼쪽 메뉴 <strong>Email Templates</strong> 클릭<br>
                 2. <strong>Create New Template</strong> 버튼 클릭<br>
                 3. 아래 내용을 각 필드에 입력:<br>
-                <div style="background:#dcfce7;border-radius:6px;padding:12px;margin:8px 0;font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:2.2">
+                <div style="background:#dcfce7;border-radius:6px;padding:12px;margin:8px 0;font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:2.2">
                   <strong>Subject (제목):</strong><br>
                   [가정간호 신규의뢰] {{facility}} - {{patient}} 님<br><br>
                   <strong>Content (본문):</strong><br>
@@ -1077,7 +1216,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
             <!-- Step 3 -->
             <div style="background:#fef9c3;border:1px solid #fde047;border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px">
               <div style="font-weight:700;font-size:13px;color:#854d0e;margin-bottom:8px">📌 STEP 3 — Public Key 확인</div>
-              <div style="font-size:12px;color:#92400e;line-height:2">
+              <div style="font-size:13px;color:#92400e;line-height:2">
                 1. 왼쪽 메뉴 <strong>Account</strong> 클릭<br>
                 2. <strong>General</strong> 탭 → <strong>Public Key</strong> 항목 확인<br>
                 3. 키 값 복사 (예: <code style="background:#fef9c3;padding:1px 6px;border-radius:3px">user_xxxxxxxxxxx</code>)
@@ -1087,8 +1226,8 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
             <!-- Step 4 -->
             <div style="background:#fdf4ff;border:1px solid #e9d5ff;border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px">
               <div style="font-weight:700;font-size:13px;color:#7e22ce;margin-bottom:8px">📌 STEP 4 — 이 프로그램에 입력 후 저장</div>
-              <div style="font-size:12px;color:#6b21a8;line-height:2">
-                1. 상단 탭 <strong>⚙️ 이메일 설정</strong> 클릭<br>
+              <div style="font-size:13px;color:#6b21a8;line-height:2">
+                1. 메뉴 <strong>⚙️ 설정</strong> 클릭<br>
                 2. 아래 4가지 입력:<br>
                 &nbsp;&nbsp;• <strong>Public Key</strong>: STEP 3에서 복사한 값<br>
                 &nbsp;&nbsp;• <strong>Service ID</strong>: STEP 1에서 복사한 값<br>
@@ -1099,7 +1238,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
               </div>
             </div>
 
-            <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--radius-sm);padding:10px 14px;font-size:12px;color:#991b1b;line-height:1.8">
+            <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:#991b1b;line-height:1.8">
               ⚠️ <strong>주의사항:</strong> EmailJS 무료 플랜은 월 200건까지 발송 가능합니다. 초과 시 다음 달 1일에 자동 초기화됩니다.
               Gmail 사용 시 구글 계정의 "보안 수준이 낮은 앱 허용" 또는 <strong>앱 비밀번호</strong> 설정이 필요할 수 있습니다.
             </div>
@@ -1108,7 +1247,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
           <div style="border-left:3px solid #2563eb;padding-left:16px">
             <div style="font-weight:700;font-size:14px;color:#1e3a5f;margin-bottom:8px">⑦ 📢 공지사항 등록 (공지 관리)</div>
             <div style="font-size:13px;color:var(--text-soft);line-height:1.9">
-              • 상단 탭 <strong>📣 공지 관리</strong>에서 제목·내용 작성, 이미지·PDF 첨부(파일당 3MB, 최대 5개)<br>
+              • 메뉴 <strong>📣 공지 관리</strong>에서 제목·내용 작성, 이미지·PDF 첨부(파일당 3MB, 최대 5개)<br>
               • <strong>⭐ 중요 공지</strong>: 공지 목록 상단 강조 + 기본적으로 펼쳐서 표시<br>
               • <strong>📌 로그인 시 팝업 표시</strong>: 체크 시 요양원 로그인할 때마다 팝업으로 안내 (체크 해제 시 팝업 없이 목록에만 표시)<br>
               • <strong>공지 대상 선택</strong>: 🏥 전체 요양원 또는 🎯 특정 요양원만 선택하여 발송 가능<br>
@@ -1158,7 +1297,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <div>
           <div class="ref-cat-header">
             <span>📋 현재 의뢰항목 목록</span>
-            <span id="refItemCount" style="font-size:11px;opacity:.8">0개</span>
+            <span id="refItemCount" style="font-size:13px;opacity:.8">0개</span>
           </div>
           <div id="refItemList"></div>
           <div class="ref-add-row">
@@ -1169,7 +1308,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <div>
           <div class="ref-cat-header"><span>👁 미리보기</span></div>
           <div id="refPreview" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:14px;max-height:600px;overflow-y:auto">
-            <div style="font-size:12px;color:var(--text-muted)">저장 후 미리보기가 업데이트됩니다.</div>
+            <div style="font-size:13px;color:var(--text-muted)">저장 후 미리보기가 업데이트됩니다.</div>
           </div>
         </div>
       </div>
@@ -1186,15 +1325,15 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <div style="background:linear-gradient(135deg,#1e3a5f,#374151);color:#fff;padding:13px 20px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px">🔐 관리자 비밀번호 변경</div>
         <div style="padding:18px 20px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
           <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px">
-            <label style="font-size:12px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">현재 비밀번호</label>
+            <label style="font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">현재 비밀번호</label>
             <input type="password" id="adminPwCurrent" placeholder="현재 비밀번호 입력" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .2s" onfocus="this.style.borderColor='var(--primary-light)'" onblur="this.style.borderColor='var(--border)'">
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px">
-            <label style="font-size:12px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">새 비밀번호</label>
+            <label style="font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">새 비밀번호</label>
             <input type="password" id="adminPwNew" placeholder="새 비밀번호 입력" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .2s" onfocus="this.style.borderColor='var(--primary-light)'" onblur="this.style.borderColor='var(--border)'">
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px">
-            <label style="font-size:12px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">새 비밀번호 확인</label>
+            <label style="font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">새 비밀번호 확인</label>
             <input type="password" id="adminPwConfirm" placeholder="새 비밀번호 재입력" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .2s" onfocus="this.style.borderColor='var(--primary-light)'" onblur="this.style.borderColor='var(--border)'">
           </div>
           <button class="btn-primary" onclick="changeAdminPassword()" style="height:42px;white-space:nowrap">🔑 비밀번호 변경</button>
@@ -1215,15 +1354,15 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <div style="background:linear-gradient(135deg,#4c1d95,#6d28d9);color:#fff;padding:13px 20px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px">👑 최고관리자 비밀번호 변경</div>
         <div style="padding:18px 20px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
           <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px">
-            <label style="font-size:12px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">현재 비밀번호</label>
+            <label style="font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">현재 비밀번호</label>
             <input type="password" id="superPwCurrent" placeholder="현재 비밀번호 입력" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .2s" onfocus="this.style.borderColor='#7c3aed'" onblur="this.style.borderColor='var(--border)'">
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px">
-            <label style="font-size:12px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">새 비밀번호</label>
+            <label style="font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">새 비밀번호</label>
             <input type="password" id="superPwNew" placeholder="새 비밀번호 입력" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .2s" onfocus="this.style.borderColor='#7c3aed'" onblur="this.style.borderColor='var(--border)'">
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px">
-            <label style="font-size:12px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">새 비밀번호 확인</label>
+            <label style="font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.4px">새 비밀번호 확인</label>
             <input type="password" id="superPwConfirm" placeholder="새 비밀번호 재입력" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .2s" onfocus="this.style.borderColor='#7c3aed'" onblur="this.style.borderColor='var(--border)'">
           </div>
           <button onclick="changeSuperAdminPassword()" style="height:42px;white-space:nowrap;padding:0 20px;background:linear-gradient(135deg,#4c1d95,#6d28d9);color:#fff;border:none;border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;font-weight:700">🔑 비밀번호 변경</button>
@@ -1280,7 +1419,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <div class="config-body">
           <div class="config-hint" style="background:#f0fdf4;border-color:#86efac;color:#14532d">
             <strong>템플릿에서 사용 가능한 변수:</strong>
-            <code style="display:block;background:#dcfce7;padding:8px;border-radius:4px;margin-top:6px;font-size:11px;line-height:2.2">
+            <code style="display:block;background:#dcfce7;padding:8px;border-radius:4px;margin-top:6px;font-size:13px;line-height:2.2">
               {{facility}} {{patient}} {{room}} {{visitDate}} {{diagnoses}} {{symptoms}} {{referrals}} {{special}} {{guardian}} {{createdAt}} {{to_email}}
             </code>
           </div>
@@ -1298,7 +1437,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
   <div class="lightbox-meta" id="lightboxMeta"></div>
   <div class="lightbox-nav">
     <button class="lightbox-btn" onclick="lightboxNav(-1)">◀ 이전</button>
-    <span id="lightboxIdx" style="color:rgba(255,255,255,.6);font-size:12px"></span>
+    <span id="lightboxIdx" style="color:rgba(255,255,255,.6);font-size:13px"></span>
     <button class="lightbox-btn" onclick="lightboxNav(1)">다음 ▶</button>
   </div>
 </div>
@@ -1754,7 +1893,7 @@ async function doLogin() {
       return;
     }
 
-    currentUser = acc;
+    currentUser = acc; document.body.classList.toggle('is-admin', !!acc.isAdmin);
     // 세션 저장 — 새로고침해도 로그인 유지
     sessionStorage.setItem('hnr_session', JSON.stringify(acc));
     document.getElementById('loginScreen').style.display = 'none';
@@ -1906,7 +2045,7 @@ function setQuick(range, scope) {
     document.getElementById(fromId).value=fmt(new Date(today.getFullYear(),today.getMonth()-1,1));
     document.getElementById(toId).value=fmt(new Date(today.getFullYear(),today.getMonth(),0));
   }
-  if (range!=='all' && event?.target?.classList) event.target.classList.add('active');
+  bar?.querySelector(`.qbtn[onclick*=${range}]`)?.classList.add('active');
   // 과거 범위(지난달 등) 선택 시 데이터 추가 로드
   onDateFilterChange(scope);
 }
@@ -1994,10 +2133,10 @@ function resetForm() {
 async function saveReferral() {
   if (_savingReferral) return;
   if (!navigator.onLine) { showToast('⚠️ 인터넷 연결이 끊겨 있습니다. 연결 확인 후 다시 저장해 주세요.'); return; }
-  const btn = document.getElementById('saveReferralBtn'), label = btn.textContent;
+  const btn = document.getElementById('saveReferralBtn'), label = btn.innerHTML;
   _savingReferral = true; btn.disabled = true; btn.textContent = '저장 중...';
   try { await doSaveReferral(); }
-  finally { _savingReferral = false; btn.disabled = false; btn.textContent = label; }
+  finally { _savingReferral = false; btn.disabled = false; btn.innerHTML = label; }
 }
 async function doSaveReferral() {
   const facility  = document.getElementById('f-facility').value.trim();
@@ -2050,7 +2189,7 @@ async function doSaveReferral() {
       // 관리자는 확인 후 강제 진행 가능
       const reasonText = susp.reason==='auto' ? `${susp.basedOnMonth} 본인부담금 미수` : (susp.note ? `관리자 지정 — ${susp.note}` : '관리자 지정 중단');
       const proceed = await new Promise(resolve=>{
-        showModal('🚫 가정간호 중단 환자', `'${esc(patient)}' 환자는 현재 가정간호 중단 상태입니다.<br><span style="color:#991b1b;font-size:12px">사유: ${esc(reasonText)}</span><br><br>그래도 의뢰를 작성하시겠습니까?`, [
+        showModal('🚫 가정간호 중단 환자', `'${esc(patient)}' 환자는 현재 가정간호 중단 상태입니다.<br><span style="color:#991b1b;font-size:13px">사유: ${esc(reasonText)}</span><br><br>그래도 의뢰를 작성하시겠습니까?`, [
           { label:'취소', cls:'btn-secondary', action:()=>{ closeModal(); resolve(false); } },
           { label:'작성 진행', cls:'btn-danger', action:()=>{ closeModal(); resolve(true); } }
         ]);
@@ -2240,7 +2379,7 @@ function renderList() {
       : '';
     const d=new Date(r.visitDate+'T00:00:00').toLocaleDateString('ko-KR',{month:'short',day:'numeric'});
     grid.innerHTML+=`
-    <div class="ref-card" onclick="showDetail('${r.id}')">
+    <div class="ref-card ${r.status==='done'?'is-done':'is-new'}" onclick="showDetail('${r.id}')">
       <div class="card-header"><span class="card-facility">${esc(r.facility)}</span><span class="card-date">방문 ${esc(d)}</span></div>
       <div class="card-body">
         <div class="card-patient">${esc(r.patient)}</div>
@@ -2282,7 +2421,7 @@ function showDetail(id) {
             <span class="copay-won">원</span>
             <button class="btn-primary" onclick="confirmComplete('${r.id}')">✅ 처리완료</button>
           </div>
-          <div style="font-size:11px;color:#16a34a;margin-top:6px">※ 본인부담금 미입력 시 0원으로 처리됩니다</div>
+          <div style="font-size:13px;color:#16a34a;margin-top:6px">※ 본인부담금 미입력 시 0원으로 처리됩니다</div>
         </div>`;
     } else {
       statusBtn=hasImages
@@ -2315,9 +2454,9 @@ function showDetail(id) {
     </div>`:'';
 
   document.getElementById('detailContainer').innerHTML=`
-    <div class="detail-back" onclick="showTab('list')">← 목록으로 돌아가기</div>
+    <div class="detail-back" onclick="showTab('list')"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>목록으로 돌아가기</div>
     <div class="detail-section">
-      <div class="detail-section-header">🏠 기본 정보</div>
+      <div class="detail-section-header">기본 정보</div>
       <div class="detail-row"><div class="detail-label">요양원</div><div class="detail-value">${esc(r.facility)}</div></div>
       <div class="detail-row"><div class="detail-label">환자명</div><div class="detail-value"><strong>${esc(r.patient)}</strong></div></div>
       <div class="detail-row"><div class="detail-label">생년월일</div><div class="detail-value">${esc(r.birth||'-')}</div></div>
@@ -2327,35 +2466,35 @@ function showDetail(id) {
       <div class="detail-row"><div class="detail-label">방문 요청일</div><div class="detail-value">${esc(r.visitDate)}</div></div>
     </div>
     <div class="detail-section">
-      <div class="detail-section-header">🩺 진단명</div>
+      <div class="detail-section-header">진단명</div>
       <div class="detail-row"><div class="detail-label">진단</div><div class="detail-value">${esc(r.diagnoses.join(', ')||'-')}</div></div>
       <div class="detail-row"><div class="detail-label">특이사항</div><div class="detail-value">${esc(r.special||'-')}</div></div>
     </div>
     <div class="detail-section">
-      <div class="detail-section-header">📊 증상 및 활력징후</div>
+      <div class="detail-section-header">증상 및 활력징후</div>
       <div class="detail-row"><div class="detail-label">현재증상</div><div class="detail-value">${esc(r.symptoms||'-')}</div></div>
       <div class="detail-row"><div class="detail-label">활력징후</div><div class="detail-value">${esc(vStr||'-')}</div></div>
     </div>
     <div class="detail-section">
-      <div class="detail-section-header">📝 의뢰내용</div>
+      <div class="detail-section-header">의뢰내용</div>
       <div class="detail-row"><div class="detail-label">의뢰항목</div><div class="detail-value">${esc(r.referrals.join(', ')||'-')}</div></div>
       <div class="detail-row"><div class="detail-label">추가메모</div><div class="detail-value">${esc(r.memo||'-')}</div></div>
     </div>
     <div class="detail-section">
       <div class="detail-section-header" style="justify-content:space-between">
-        <span>📎 처방전 / 소견서 첨부파일 ${(r.attachments||[]).length>0?`<span class="img-count-badge" style="margin-left:8px">${r.attachments.length}개</span>`:''}</span>
+        <span>처방전 / 소견서 첨부파일 ${(r.attachments||[]).length>0?`<span class="img-count-badge" style="margin-left:8px">${r.attachments.length}개</span>`:''}</span>
       </div>
       ${renderDetailAttachments(r.attachments,r.id)}
     </div>
     <div class="detail-section">
       <div class="detail-section-header" style="justify-content:space-between">
-        <span>🔬 검사결과 이미지 ${imgCountBadge}</span>
-        ${currentUser.isAdmin?'<span style="font-size:11px;color:var(--text-muted);font-weight:400">관리자만 업로드 가능</span>':''}
+        <span>검사결과 이미지 ${imgCountBadge}</span>
+        ${currentUser.isAdmin?'<span style="font-size:13px;color:var(--text-muted);font-weight:400">관리자만 업로드 가능</span>':''}
       </div>
       <div class="result-img-section">${uploadZoneHtml}${imgGalleryHtml}</div>
     </div>
     <div class="detail-section">
-      <div class="detail-section-header">💰 가정간호 본인부담금</div>
+      <div class="detail-section-header">가정간호 본인부담금</div>
       <div style="padding:16px 20px">
         ${(() => {
           if (r.status!=='done') {
@@ -2380,7 +2519,7 @@ function showDetail(id) {
                   <span class="copay-won">원</span>
                   <button class="btn-primary" onclick="saveLateCopay('${r.id}')">💾 저장</button>
                 </div>
-                <div style="font-size:11px;color:#16a34a;margin-top:6px">※ 0원 입력도 가능합니다 (무료 처리)</div>
+                <div style="font-size:13px;color:#16a34a;margin-top:6px">※ 0원 입력도 가능합니다 (무료 처리)</div>
               </div>`;
           }
           const isPaid = r.paymentStatus==='paid';
@@ -2389,11 +2528,11 @@ function showDetail(id) {
             : `<span class="pay-badge unpaid">🔴 미수</span>`;
           const adminControls = currentUser.isAdmin ? `
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-              <button class="btn-secondary" style="font-size:12px;padding:6px 12px" onclick="openEditCopay('${r.id}',${copay})">✏️ 금액 수정</button>
+              <button class="btn-secondary" style="font-size:13px;padding:6px 12px" onclick="openEditCopay('${r.id}',${copay})">✏️ 금액 수정</button>
               ${isPaid
-                ? `<button class="btn-secondary" style="font-size:12px;padding:6px 12px" onclick="openEditPaymentDate('${r.id}','${esc(r.paymentDate||'')}')">📅 수납일 수정</button>
-                   <button class="btn-secondary" style="font-size:12px;padding:6px 12px;color:#991b1b;border-color:#fecaca" onclick="setPaymentUnpaid('${r.id}')">🔴 미수로 변경</button>`
-                : `<button class="btn-primary" style="font-size:12px;padding:6px 12px" onclick="openPaymentComplete('${r.id}')">🔵 수납완료 처리</button>`
+                ? `<button class="btn-secondary" style="font-size:13px;padding:6px 12px" onclick="openEditPaymentDate('${r.id}','${esc(r.paymentDate||'')}')">📅 수납일 수정</button>
+                   <button class="btn-secondary" style="font-size:13px;padding:6px 12px;color:#991b1b;border-color:#fecaca" onclick="setPaymentUnpaid('${r.id}')">🔴 미수로 변경</button>`
+                : `<button class="btn-primary" style="font-size:13px;padding:6px 12px" onclick="openPaymentComplete('${r.id}')">🔵 수납완료 처리</button>`
               }
             </div>` : '';
           return `
@@ -2408,11 +2547,11 @@ function showDetail(id) {
     <div class="detail-actions" style="flex-direction:column;align-items:stretch">
       ${r.status==='new' && currentUser.isAdmin ? statusBtn : ''}
       <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-        <button class="btn-secondary" onclick="printReferral('${r.id}')">🖨 인쇄</button>
-        ${canEdit?`<button class="btn-secondary" onclick="editReferral('${r.id}')">✏️ 수정</button>`:''}
+        <button class="btn-secondary" onclick="printReferral('${r.id}')"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg>인쇄</button>
+        ${canEdit?`<button class="btn-secondary" onclick="editReferral('${r.id}')"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>수정</button>`:''}
         ${r.status==='new' && !currentUser.isAdmin ? statusBtn : ''}
         ${r.status==='done' && (currentUser.isAdmin || !r.copaySet) ? `<button class="btn-secondary" onclick="toggleStatus('${r.id}')">↩ 신규로</button>` : ''}
-        ${currentUser.isSuperAdmin?`<button class="btn-danger" onclick="confirmDelete('${r.id}')">🗑 삭제</button>`:''}
+        ${currentUser.isSuperAdmin?`<button class="btn-danger" onclick="confirmDelete('${r.id}')"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button>`:''}
       </div>
     </div>`;
   showTab('detail');
@@ -2784,7 +2923,7 @@ function renderAccounts() {
   accts.forEach(a=>{
     grid.innerHTML+=`
     <div class="acct-card">
-      <div class="acct-card-header"><span class="acct-name">${esc(a.facility)}</span><span style="font-size:11px;opacity:.7">${esc(a.name)}</span></div>
+      <div class="acct-card-header"><span class="acct-name">${esc(a.facility)}</span><span style="font-size:13px;opacity:.7">${esc(a.name)}</span></div>
       <div class="acct-body">
         <div class="acct-row"><span class="acct-row-label">아이디</span><span class="acct-row-val">${esc(a.id)}</span></div>
         <div class="acct-row"><span class="acct-row-label">비밀번호</span><span class="acct-row-val">${esc(a.pw)}</span></div>
@@ -2836,9 +2975,9 @@ function openEditAccount(id) {
   document.getElementById('modalTitle').textContent=`계정 수정: ${a.facility}`;
   document.getElementById('modalContent').innerHTML=`
     <div class="modal-form">
-      <div><label>요양원명</label><input type="text" id="me-facility" value="${esc(a.facility)}"><span style="font-size:11px;color:#b45309;margin-top:2px;display:block">※ 요양원명을 바꾸면 기존 의뢰가 이 요양원 화면에 보이지 않게 됩니다</span></div>
+      <div><label>요양원명</label><input type="text" id="me-facility" value="${esc(a.facility)}"><span style="font-size:13px;color:#b45309;margin-top:2px;display:block">※ 요양원명을 바꾸면 기존 의뢰가 이 요양원 화면에 보이지 않게 됩니다</span></div>
       <div><label>계정 이름</label><input type="text" id="me-name" value="${esc(a.name)}"></div>
-      <div><label>아이디</label><input type="text" id="me-id" value="${esc(a.id)}"><span style="font-size:11px;color:var(--text-muted);margin-top:2px;display:block">※ 변경 시 다음 로그인부터 새 아이디로 사용</span></div>
+      <div><label>아이디</label><input type="text" id="me-id" value="${esc(a.id)}"><span style="font-size:13px;color:var(--text-muted);margin-top:2px;display:block">※ 변경 시 다음 로그인부터 새 아이디로 사용</span></div>
       <div><label>비밀번호</label><input type="text" id="me-pw" value="${esc(a.pw)}"></div>
     </div>`;
   showModal(null,null,[
@@ -3190,12 +3329,12 @@ function renderFormAttachPreview() {
       :`<div style="width:100%;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface2);gap:4px"><span style="font-size:28px">${f.type==='application/pdf'?'📑':'📄'}</span></div>`;
     return `<div style="border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;position:relative">
       ${thumb}
-      <div style="padding:5px 8px;font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff">${esc(f.name)}</div>
-      <div style="padding:0 8px 5px;font-size:10px;color:${dataKB>500?'#dc2626':'#16a34a'};background:#fff;font-weight:600">${dataKB.toLocaleString('ko-KR')}KB</div>
-      <button onclick="removeFormAttach(${i})" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center">✕</button>
+      <div style="padding:5px 8px;font-size:13px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff">${esc(f.name)}</div>
+      <div style="padding:0 8px 5px;font-size:13px;color:${dataKB>500?'#dc2626':'#16a34a'};background:#fff;font-weight:600">${dataKB.toLocaleString('ko-KR')}KB</div>
+      <button onclick="removeFormAttach(${i})" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center">✕</button>
     </div>`;
   }).join('');
-  box.innerHTML += `<div style="grid-column:1/-1;font-size:11px;color:${totalKB>700?'#dc2626':'var(--text-muted)'};font-weight:600;padding-top:4px">총 첨부 용량: ${totalKB.toLocaleString('ko-KR')}KB ${totalKB>700?'(⚠️ 저장 시 용량 초과 위험)':''}</div>`;
+  box.innerHTML += `<div style="grid-column:1/-1;font-size:13px;color:${totalKB>700?'#dc2626':'var(--text-muted)'};font-weight:600;padding-top:4px">총 첨부 용량: ${totalKB.toLocaleString('ko-KR')}KB ${totalKB>700?'(⚠️ 저장 시 용량 초과 위험)':''}</div>`;
 }
 function removeFormAttach(idx) { formAttachments.splice(idx,1); renderFormAttachPreview(); }
 function renderDetailAttachments(attachments, refId) {
@@ -3204,8 +3343,8 @@ function renderDetailAttachments(attachments, refId) {
     ${attachments.map((f,i)=>{
       const isImg=f.type&&f.type.startsWith('image/');
       const thumb=isImg?`<img src="${esc(f.data)}" style="width:100%;height:90px;object-fit:cover;display:block;cursor:pointer" onclick="openAttachLightbox('${refId}',${i})">`
-        :`<div style="width:100%;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface2);gap:4px;cursor:pointer" onclick="downloadAttach('${refId}',${i})"><span style="font-size:28px">${f.type==='application/pdf'?'📑':'📄'}</span><span style="font-size:10px;color:var(--text-muted)">클릭하여 열기</span></div>`;
-      return `<div style="border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden">${thumb}<div style="padding:5px 8px;font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
+        :`<div style="width:100%;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface2);gap:4px;cursor:pointer" onclick="downloadAttach('${refId}',${i})"><span style="font-size:28px">${f.type==='application/pdf'?'📑':'📄'}</span><span style="font-size:13px;color:var(--text-muted)">클릭하여 열기</span></div>`;
+      return `<div style="border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden">${thumb}<div style="padding:5px 8px;font-size:13px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
     }).join('')}
   </div>`;
 }
@@ -3303,7 +3442,7 @@ function applyOrgTitle() {
   const loginTitle = document.getElementById('loginTitle');
   const topbarBrand = document.getElementById('topbarBrand');
   if (loginTitle) loginTitle.textContent = org ? `${org} ${suffix} 시스템` : `${suffix} 시스템`;
-  if (topbarBrand) topbarBrand.innerHTML = `<span>🏥</span>${esc(fullTitle)}`;
+  if (topbarBrand) topbarBrand.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg><span>${esc(fullTitle)}</span>`;
   document.title = org ? `${fullTitle} 시스템` : `${suffix} 시스템`;
 }
 // 영수증 상단에 들어갈 사업자 정보 HTML
@@ -3433,8 +3572,8 @@ function renderNoticeList() {
   box.innerHTML = myNotices.map(n => {
     const isUnread = !readNoticeIds.has(n.id);
     const tgtLabel = (!n.targetFacilities||n.targetFacilities.length===0)
-      ? '<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🏥 전체</span>'
-      : `<span style="background:#fdf4ff;color:#7e22ce;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🎯 ${esc(n.targetFacilities.join(', '))}</span>`;
+      ? '<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:13px;font-weight:700">🏥 전체</span>'
+      : `<span style="background:#fdf4ff;color:#7e22ce;padding:2px 7px;border-radius:4px;font-size:13px;font-weight:700">🎯 ${esc(n.targetFacilities.join(', '))}</span>`;
     const attachHtml = (n.attachments||[]).length ? `
       <div class="notice-attach-row">
         ${n.attachments.map((a,i)=>`
@@ -3495,7 +3634,7 @@ function showNoticePopup() {
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
         ${n.important ? '<span class="notice-badge-important">⭐ 중요</span>' : ''}
         <div style="font-size:14px;font-weight:700;color:var(--primary-dark)">${esc(n.title)}</div>
-        <div style="font-size:11px;color:var(--text-muted);margin-left:auto">${new Date(n.createdAt).toLocaleDateString('ko-KR')}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-left:auto">${new Date(n.createdAt).toLocaleDateString('ko-KR')}</div>
       </div>
       <div style="font-size:13px;color:var(--text-soft);line-height:1.8;white-space:pre-wrap">${esc(n.content||'')}</div>
       ${(n.attachments||[]).length ? `
@@ -3814,10 +3953,10 @@ async function loadSuspensionScheduleUI() {
               <td style="padding:9px 12px">${s.runDate}</td>
               <td style="padding:9px 12px">
                 ${s.executed
-                  ? `<span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700">✅ 실행완료 (${s.executedAt ? new Date(s.executedAt).toLocaleDateString('ko-KR') : ''})</span>`
+                  ? `<span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700">✅ 실행완료 (${s.executedAt ? new Date(s.executedAt).toLocaleDateString('ko-KR') : ''})</span>`
                   : s.runDate <= today
-                    ? `<span style="background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700">⏳ 실행 대기 (날짜 도래)</span>`
-                    : `<span style="background:#eff6ff;color:#1d4ed8;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700">🗓 예약 대기 (D-${Math.ceil((new Date(s.runDate)-new Date())/86400000)}일)</span>`
+                    ? `<span style="background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700">⏳ 실행 대기 (날짜 도래)</span>`
+                    : `<span style="background:#eff6ff;color:#1d4ed8;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700">🗓 예약 대기 (D-${Math.ceil((new Date(s.runDate)-new Date())/86400000)}일)</span>`
                 }
               </td>
               <td style="padding:9px 12px">
@@ -3946,14 +4085,14 @@ function renderSuspensionMgr() {
         ${sorted.map(s=>`
           <tr>
             <td>${esc(s.facility)}</td>
-            <td>${esc(s.patient)}${s.birth?` <span style="color:var(--text-muted);font-size:11px">(${esc(s.birth)})</span>`:''}</td>
+            <td>${esc(s.patient)}${s.birth?` <span style="color:var(--text-muted);font-size:13px">(${esc(s.birth)})</span>`:''}</td>
             <td>${s.reason==='auto'
               ? `<span class="susp-tag auto">🔴 자동(미수)</span>`
               : `<span class="susp-tag manual">🟡 수동${s.note?` · ${esc(s.note)}`:''}</span>`}</td>
             <td>${s.reason==='auto' ? (s.basedOnMonth||'-') : new Date(s.createdAt).toLocaleDateString('ko-KR')}</td>
             <td>
               <button class="btn-primary"
-                style="font-size:12px;padding:5px 14px;background:#16a34a;border-color:#15803d;white-space:nowrap"
+                style="font-size:13px;padding:5px 14px;background:#16a34a;border-color:#15803d;white-space:nowrap"
                 onclick="confirmRemoveSuspension('${escJs(s.id)}')">
                 ✅ 홀드 해제
               </button>
@@ -3970,7 +4109,7 @@ function confirmRemoveSuspension(id) {
     `<div style="line-height:1.9">
       <strong>${esc(facility)}</strong> · <strong>${esc(patient)}</strong> 환자의 가정간호 중단(홀드)을 해제합니다.<br>
       <span style="color:#16a34a;font-size:13px">해제 즉시 의뢰지 작성이 다시 가능해집니다.</span><br><br>
-      <span style="font-size:12px;color:var(--text-muted)">※ 입금 미확인 상태에서 해제하는 경우, 별도로 수납완료 처리를 진행해 주세요.</span>
+      <span style="font-size:13px;color:var(--text-muted)">※ 입금 미확인 상태에서 해제하는 경우, 별도로 수납완료 처리를 진행해 주세요.</span>
     </div>`,
     [
       { label:'취소', cls:'btn-secondary', action:closeModal },
@@ -4063,10 +4202,10 @@ function renderNoticeMgrList() {
         <div class="notice-title">${esc(n.title)}</div>
         <div style="display:flex;gap:6px;flex-shrink:0">
           ${(!n.targetFacilities||n.targetFacilities.length===0)
-            ? '<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🏥 전체</span>'
-            : `<span style="background:#fdf4ff;color:#7e22ce;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700">🎯 ${esc(n.targetFacilities.join(', '))}</span>`}
+            ? '<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:13px;font-weight:700">🏥 전체</span>'
+            : `<span style="background:#fdf4ff;color:#7e22ce;padding:2px 7px;border-radius:4px;font-size:13px;font-weight:700">🎯 ${esc(n.targetFacilities.join(', '))}</span>`}
           ${n.important?'<span class="notice-badge-important">⭐ 중요</span>':''}
-          ${n.showPopup!==false?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600">📌 팝업</span>':''}
+          ${n.showPopup!==false?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:4px;font-size:13px;font-weight:600">📌 팝업</span>':''}
           ${currentUser.isSuperAdmin?`<button class="btn-secondary btn-xs" onclick="editNotice('${n.id}')">✏️</button>`:''}
           ${currentUser.isSuperAdmin?`<button class="btn-danger btn-xs" onclick="confirmDeleteNotice('${n.id}')">🗑</button>`:''}
         </div>
@@ -4092,7 +4231,7 @@ function handleNoticeFiles(event) {
 function renderNoticeFilePreview() {
   const box=document.getElementById('ne-file-preview'); if(!box) return;
   box.innerHTML=noticeEditorFiles.map((f,i)=>`
-    <div style="display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:12px">
+    <div style="display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:13px">
       <span>${f.type&&f.type.startsWith('image/')?'🖼':'📄'}</span><span>${esc(f.name)}</span>
       <button onclick="removeNoticeFile(${i})" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:14px;line-height:1;padding:0 2px">✕</button>
     </div>`).join('');
@@ -4112,7 +4251,7 @@ function populateNoticeEditorFacilities() {
   const box = document.getElementById('ne-facility-checkboxes'); if (!box) return;
   const facilities = getAllFacilities();
   box.innerHTML = facilities.map(f => `
-    <label style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:#fff;border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:12px">
+    <label style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:#fff;border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:13px">
       <input type="checkbox" class="ne-fac-cb" value="${esc(f)}" style="accent-color:var(--primary)" onchange="updateTargetPreview()">
       ${esc(f)}
     </label>`).join('');
@@ -4419,7 +4558,7 @@ function renderPatientReceipt(patient, birth, facility, list, from, to) {
   const rows = list.map(r => `
     <tr>
       <td style="white-space:nowrap">${esc(r.visitDate)}</td>
-      <td>${esc(shortTreatment(r))}${r.memo?`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${esc(r.memo)}</div>`:''}</td>
+      <td>${esc(shortTreatment(r))}${r.memo?`<div style="font-size:13px;color:var(--text-muted);margin-top:2px">${esc(r.memo)}</div>`:''}</td>
       <td class="amt-col">${(r.copay||0).toLocaleString('ko-KR')}원</td>
       <td style="white-space:nowrap;text-align:center">${r.paymentStatus==='paid'?'<span class="pay-badge paid">🔵 수납완료'+(r.paymentDate?'<br>'+r.paymentDate:'')+'</span>':'<span class="pay-badge unpaid">🔴 미수</span>'}</td>
     </tr>`).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">해당 기간 내 처리완료 내역이 없습니다.</td></tr>`;
@@ -4439,7 +4578,7 @@ function renderPatientReceipt(patient, birth, facility, list, from, to) {
       <div class="receipt-total">
         <div class="lbl">총 본인부담금</div>
         <div class="amt">${total.toLocaleString('ko-KR')}원</div>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">처리완료 ${list.length}건</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px">처리완료 ${list.length}건</div>
       </div>
       <table class="receipt-table">
         <thead><tr><th style="width:110px">방문일자</th><th>처치 및 처방 내역</th><th style="width:110px;text-align:right">본인부담금</th><th style="width:100px;text-align:center">수납상태</th></tr></thead>
@@ -4477,7 +4616,7 @@ function renderFacilityReport(facility, list, from, to) {
     return `
     <div class="facrep-patient-group">
       <div class="facrep-patient-header">
-        <span>👤 ${esc(g.patient)}${g.birth?` (${esc(g.birth)})`:''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">· ${g.items.length}건</span></span>
+        <span>👤 ${esc(g.patient)}${g.birth?` (${esc(g.birth)})`:''} <span style="font-size:13px;color:var(--text-muted);font-weight:400">· ${g.items.length}건</span></span>
         <span class="facrep-patient-sub">${subtotal.toLocaleString('ko-KR')}원</span>
       </div>
       <table class="receipt-table">
@@ -4539,7 +4678,7 @@ function renderFacilityReportAll(list, from, to) {
       return `
       <div class="facrep-patient-group">
         <div class="facrep-patient-header">
-          <span>👤 ${esc(g.patient)}${g.birth?` (${esc(g.birth)})`:''} <span style="font-size:11px;color:var(--text-muted);font-weight:400">· ${g.items.length}건</span></span>
+          <span>👤 ${esc(g.patient)}${g.birth?` (${esc(g.birth)})`:''} <span style="font-size:13px;color:var(--text-muted);font-weight:400">· ${g.items.length}건</span></span>
           <span class="facrep-patient-sub">${subtotal.toLocaleString('ko-KR')}원</span>
         </div>
         <table class="receipt-table">
@@ -4552,7 +4691,7 @@ function renderFacilityReportAll(list, from, to) {
     return `
     <div style="margin-bottom:24px">
       <div style="background:var(--primary-dark);color:#fff;padding:10px 16px;border-radius:var(--radius-sm) var(--radius-sm) 0 0;font-weight:700;font-size:14px;display:flex;justify-content:space-between">
-        <span>🏥 ${esc(fac)} <span style="font-size:11px;opacity:.8;font-weight:400">· 환자 ${sortedKeys.length}명 · ${facList.length}건</span></span>
+        <span>🏥 ${esc(fac)} <span style="font-size:13px;opacity:.8;font-weight:400">· 환자 ${sortedKeys.length}명 · ${facList.length}건</span></span>
         <span style="font-family:'IBM Plex Mono',monospace">${facTotal.toLocaleString('ko-KR')}원</span>
       </div>
       <div style="border:1.5px solid var(--border);border-top:none;border-radius:0 0 var(--radius-sm) var(--radius-sm);padding:14px;background:#fafafa">
@@ -4748,9 +4887,9 @@ function renderRefItemList() {
     <div class="ref-item-row" id="ref-row-${i}">
       <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0">
         <button onclick="moveRefItem(${i},-1)" ${i===0?'disabled':''} title="위로"
-          style="background:${i===0?'var(--surface2)':'var(--primary)'};color:${i===0?'var(--text-muted)':'#fff'};border:none;border-radius:3px;width:22px;height:18px;cursor:${i===0?'default':'pointer'};font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center">▲</button>
+          style="background:${i===0?'var(--surface2)':'var(--primary)'};color:${i===0?'var(--text-muted)':'#fff'};border:none;border-radius:3px;width:22px;height:18px;cursor:${i===0?'default':'pointer'};font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center">▲</button>
         <button onclick="moveRefItem(${i},1)" ${i===refMgrList.length-1?'disabled':''} title="아래로"
-          style="background:${i===refMgrList.length-1?'var(--surface2)':'var(--primary)'};color:${i===refMgrList.length-1?'var(--text-muted)':'#fff'};border:none;border-radius:3px;width:22px;height:18px;cursor:${i===refMgrList.length-1?'default':'pointer'};font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center">▼</button>
+          style="background:${i===refMgrList.length-1?'var(--surface2)':'var(--primary)'};color:${i===refMgrList.length-1?'var(--text-muted)':'#fff'};border:none;border-radius:3px;width:22px;height:18px;cursor:${i===refMgrList.length-1?'default':'pointer'};font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center">▼</button>
       </div>
       <span class="ref-item-text" id="ref-text-${i}">${esc(item)}</span>
       <input class="ref-item-edit-input" id="ref-edit-${i}" value="${esc(item)}"
@@ -4759,9 +4898,9 @@ function renderRefItemList() {
         onkeydown="if(event.key==='Enter')finishEditRef(${i});else if(event.key==='Escape')cancelEditRef(${i})">
       <div style="margin-left:auto;display:flex;gap:4px;flex-shrink:0">
         <button onclick="startEditRef(${i})"
-          style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:12px;color:var(--text-soft);padding:3px 10px;font-family:'Noto Sans KR',sans-serif">✏️ 수정</button>
+          style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:13px;color:var(--text-soft);padding:3px 10px;font-family:'Noto Sans KR',sans-serif">✏️ 수정</button>
         ${currentUser?.isSuperAdmin ? `<button onclick="deleteRefItem(${i})"
-          style="background:none;border:1px solid #fecaca;border-radius:4px;cursor:pointer;font-size:12px;color:var(--red);padding:3px 10px;font-family:'Noto Sans KR',sans-serif">✕ 삭제</button>` : ''}
+          style="background:none;border:1px solid #fecaca;border-radius:4px;cursor:pointer;font-size:13px;color:var(--red);padding:3px 10px;font-family:'Noto Sans KR',sans-serif">✕ 삭제</button>` : ''}
       </div>
     </div>`).join('');
 }
@@ -4783,12 +4922,12 @@ function renderRefPreview() {
   const prev = document.getElementById('refPreview'); if (!prev) return;
   prev.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px">
     ${refMgrList.map(item=>`
-      <div style="display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;background:var(--surface2);font-size:12px;color:var(--text)">
+      <div style="display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;background:var(--surface2);font-size:13px;color:var(--text)">
         <input type="checkbox" style="accent-color:var(--primary);flex-shrink:0" disabled>
         <span>${esc(item)}</span>
       </div>`).join('')}
   </div>
-  <div style="margin-top:10px;font-size:11px;color:var(--text-muted)">${refMgrList.length}개 항목</div>`;
+  <div style="margin-top:10px;font-size:13px;color:var(--text-muted)">${refMgrList.length}개 항목</div>`;
 }
 
 function startEditRef(i) {
@@ -4854,6 +4993,8 @@ async function resetRefListToDefault() {
 
 // ── Open refmgr tab ──
 function showTab(tab, forEdit) {
+  document.body.classList.remove('nav-open'); window.scrollTo(0,0);
+  document.body.classList.toggle('on-admin-tab', ['admin','noticemgr','suspension','refmgr','accounts','settings','guide'].includes(tab));
   ['list','form','detail','admin','noticemgr','notice','copay','suspension','refmgr','accounts','settings','guide'].forEach(t => {
     const el = document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1));
     if (el) el.style.display = 'none';
@@ -4941,7 +5082,7 @@ async function restoreSession() {
     }
 
     // 세션 복원 — 로그인과 동일한 절차
-    currentUser = acc;
+    currentUser = acc; document.body.classList.toggle('is-admin', !!acc.isAdmin);
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
     document.getElementById('userBadge').textContent = acc.name;
